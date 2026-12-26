@@ -1,0 +1,7 @@
+island-before|prompts/island-before.txt|raw/island-now.webp
+island-wip|prompts/island-wip.txt|raw/island-now.webp
+objects-a1|prompts/objects-a1.txt|../02-First-Sorting-Puzzle.png
+objects-a2|prompts/objects-a2.txt|../02-First-Sorting-Puzzle.png
+objects-a3|prompts/objects-a3.txt|../02-First-Sorting-Puzzle.png
+objects-a4|prompts/objects-a4.txt|../02-First-Sorting-Puzzle.png
+objects-a5|prompts/objects-a5.txt|../02-First-Sorting-Puzzle.png

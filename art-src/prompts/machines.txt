@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: sprite sheet of machines and resource icons for an isometric island game
+Input images: Image 1 is the style reference only.
+Primary request: twenty separate items in this exact reading order.
+Rows 1 and 2 are small workshop machines seen from the same elevated three-quarter isometric angle as the buildings in Image 1. Row 1: a short sorting conveyor belt with tins on it; a storage rack with labelled-looking blank boxes; a green hand pump with a pipe and water channel; a woodworking bench with a vice, plane and boards; a vintage treadle sewing machine with cloth.
+Row 2: a green cargo tricycle with a front cargo box; a repair bench with a lamp, magnifier and small tools; a red recovery press with a compacted bale; a closed wooden salvage crate with rope handles; an open wooden salvage crate full of old things.
+Rows 3 and 4 are bold, simple resource icons seen from the front, very readable at tiny size. Row 3: three stacked timber boards; two metal ingots with a bolt; two pieces of smooth sea-green glass; a folded bolt of red cloth with a thread spool; a neat stack of paper sheets tied with string.
+Row 4: a pile of yellow and blue plastic pellets in a scoop; two terracotta and blue tile pieces; a copper coil with a small gear; a gold coin with an embossed wave; a green seedling with two leaves in a small soil ball.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 5 columns and 4 rows, one item per cell filling about 80 percent, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, light from the upper left. No text, no letters.

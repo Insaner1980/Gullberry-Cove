@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: sprite sheet of "second life" illustrations for the journal of a cozy island restoration game
+Input images: Image 1 shows the original objects and the style to match.
+Primary request: twelve small vignettes. Each shows the object from the same cell of Image 1 after it was mended or given a new use, cheerful, cared for and recognizable, in this exact reading order.
+Row 1: the chair mended, with a plump red cushion and an open book on the seat; the apple crate as a little wall shelf holding books and a plant; the oar hung horizontally as a coat rail with hooks, a cap and a rope; the frame displaying pressed wildflowers.
+Row 2: the stool carrying a big potted fern; the shutter as a rack with bunches of herbs drying on it; the birdhouse freshly painted on a pine branch with a small blue tit; the drawer as a planter overflowing with colourful flowers.
+Row 3: the watering can with a repaired handle and shiny brass rivet hanging on an iron hook; the bicycle with a front basket full of wrapped parcels; the pail planted with basil and parsley; the brass bell polished on a carved wooden wall bracket.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 4 columns and 3 rows, one compact vignette per cell filling about 80 percent, generous gap between neighbours, nothing touches or is cropped.
+Constraints: same painting style, contour and light from the upper left. No text, no letters, no numbers, no people.

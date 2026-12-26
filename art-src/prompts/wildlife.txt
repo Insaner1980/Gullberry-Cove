@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: sprite sheet of wildlife for a cozy island game
+Input images: Image 1 is the style reference only.
+Primary request: sixteen separate animals, natural and accurate, side or three-quarter view as seen from slightly above, in this exact reading order.
+Row 1: a herring gull standing, facing right; the same herring gull flying with spread wings, facing right; a male mallard swimming, facing right; a fluffy bumblebee in flight.
+Row 2: a red admiral butterfly with open wings from above; a red squirrel with bushy tail, sitting; a great spotted woodpecker clinging upright, facing left; a white wagtail walking, facing right.
+Row 3: a hedgehog walking, facing right; a blue dragonfly from above; a Eurasian oystercatcher walking, facing right; a brown European hare sitting upright.
+Row 4: a grey seal's head and shoulders rising from the water, with no water drawn; a grey seal lying on its side, relaxed; the European hare running, facing right; the mallard standing.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 4 columns and 4 rows, one animal per cell filling about 75 percent, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, soft shading, light from the upper left. No text.

@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: sprite sheet of "second life" illustrations for the journal of a cozy island restoration game
+Input images: Image 1 shows the original objects and the style to match.
+Primary request: twelve small vignettes. Each shows the object from the same cell of Image 1 after it was mended or given a new use, cheerful, cared for and recognizable, in this exact reading order.
+Row 1: the kettle polished, with a sprig of heather and a blue cup beside it; the umbrella with a neat star-shaped patch and raindrops running off; the accordion with new green straps, bellows closed; the boots as planters with yellow flowers growing out of them.
+Row 2: the sled freshly painted with a folded wool blanket on it; the ice skates shiny with new red laces; the compass gleaming on a small folded chart with only wavy lines; the anchor painted white with a wreath of sea thrift flowers.
+Row 3: the teddy bear with a stitched heart patch and a tiny knitted scarf; the typewriter cleaned, with a small vase of daisies beside it; the telephone shiny on a small crocheted doily; the gramophone polished with small birds sitting on the horn.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 4 columns and 3 rows, one compact vignette per cell filling about 80 percent, generous gap between neighbours, nothing touches or is cropped.
+Constraints: same painting style, contour and light from the upper left. No text, no letters, no numbers, no people.

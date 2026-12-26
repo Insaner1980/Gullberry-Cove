@@ -1,0 +1,10 @@
+Use case: ui-mockup
+Asset type: blank interface parts for a cozy hand-painted game, to be sliced and stretched
+Input images: Image 1 is the style reference: match its painted signs, crates and buttons exactly.
+Primary request: twelve separate blank interface parts, front view, perfectly horizontal, in an even grid of 3 columns and 4 rows, in this exact reading order.
+Row 1: a wide teal painted wooden sign board, blank, with four nails; a wide cream painted wooden sign board, blank, with torn painted edges and two brass nails; a wide honey-yellow painted wooden button board, blank, with four nails.
+Row 2: an empty red wooden crate seen from the front with visible inside and a blank cream name plate on its front; the same empty crate in moss green with a blank cream plate; the same empty crate in harbour blue with a blank cream plate.
+Row 3: a round cream painted wooden button, blank; a closed teal journal book with a gold leaf emblem and strap; an empty recessed square wooden tray for one object, seen from the front and slightly above.
+Row 4: a shiny gold leaf stamp medal; a small cream paper tag with a string, blank; a wooden slider knob with two small arrow grooves.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Constraints: no text, no letters, no symbols on the blank parts. Each part fills about 85 percent of its cell with clear gaps.

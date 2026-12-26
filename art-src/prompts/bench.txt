@@ -1,0 +1,5 @@
+Use case: stylized-concept
+Asset type: background surface texture for a puzzle board
+Input images: Image 1 is the style reference: match the warm honey-coloured planks of its workbench tray.
+Primary request: a full-frame straight-on view of the surface of a sturdy old wooden workbench made of five wide horizontal planks, warm honey brown, with gentle grain, a few small knots, light scratches and small faded paint marks. Even soft light, slightly darker toward the edges. It must be calm and low in contrast so objects on top stay easy to read.
+Constraints: only wood fills the whole image. No objects, no frame, no border, no text, no perspective.

@@ -1,0 +1,15 @@
+Use case: precise-object-edit
+Asset type: full-screen background plate for a cozy island restoration game
+Input images: Image 1 is the edit target.
+Primary request: Repaint this exact island as a clean, text-free game background, fully restored and flourishing.
+Remove completely: every interface element (title sign, "Crate 87 of 100" label, speaker and pause buttons, journal book, yellow "Open next crate" button). Replace them with the same painted deep blue-green sea. Remove the scaffolding from the lighthouse; its lantern room is repaired with a warm steady amber light. No seagull. No text anywhere.
+Keep unchanged: camera angle, island outline, painting style, light from the upper left, and the position of the red boathouse, pier, rowing boat, greenhouse, stream, footbridge, red house, green cottage, yellow café with striped awning, brick workshop, log sauna, beach cove, windmill, lighthouse.
+Pull the camera back very slightly so a band of open sea at least 5 percent wide is visible on all four sides of the island.
+Add these six small structures, painted in the same style and scale, each clearly recognizable and standing apart from its neighbours:
+1. a small moss-green wooden potting shed immediately left of the greenhouse, with clay pots by its door
+2. an open timber ranger shelter with a cream canvas roof between the pine trees, beside the upper stream
+3. a tiny cobbled market square in front of the green cottage with two market stalls with blue-white striped awnings and one parked bicycle
+4. a long low dark-timber sorting hall with three wide open bays and a small stone quay on the east shore, to the right of the brick workshop
+5. a small blue-and-white striped beach changing hut on the sand of the cove, left of the sauna
+6. a round wooden lookout platform with railing, a small roof and a brass telescope on the bare rocky hill between the windmill and the lighthouse
+Constraints: no text, no letters, no logos, no people, no animals, no interface, no border. Crisp fine painted detail.

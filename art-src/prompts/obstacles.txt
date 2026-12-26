@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: sprite sheet of small overlay pictures for a cozy island puzzle game
+Input images: Image 1 is the style reference only. Do not repeat its objects.
+Primary request: four separate items, bold and very readable at tiny size, in this exact reading order.
+Row 1: a closed antique brass padlock with a dark iron shackle, seen straight from the front; an ornate golden key lying diagonally from lower left to upper right.
+Row 2: a compact cluster of opaque pale blue ice crystals and snow frost that fits into the lower left corner of a square, thick in the corner and thinning along both edges; a stylized sea wave crest with white foam curling to the right, teal and blue, wide and low.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 2 columns and 2 rows, one item per cell filling about 80 percent, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, rich texture, light from the upper left. No text.

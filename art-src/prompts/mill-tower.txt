@@ -1,0 +1,5 @@
+Use case: precise-object-edit
+Asset type: background crop for a game, pasted back over the same place
+Input images: Image 1 is the edit target.
+Primary request: Remove the four windmill sail arms and their cloth completely. Keep the wooden windmill tower with its cap, window and stone base, and a small round wooden axle hub at the front of the cap where the arms were attached. Fill the places behind the removed arms with the same dark blue sea, trees, fence and grass.
+Constraints: everything else stays at exactly the same pixel position with the same painting style, framing and colours. No text.

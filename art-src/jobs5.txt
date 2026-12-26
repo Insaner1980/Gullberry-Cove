@@ -1,0 +1,2 @@
+objects-c6|prompts/objects-c6.txt|raw/objects-a6.webp
+objects-c7|prompts/objects-c7.txt|raw/objects-a7.webp

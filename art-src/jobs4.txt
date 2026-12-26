@@ -1,0 +1,4 @@
+objects-a6|prompts/objects-a6.txt|raw/objects-a5.webp
+objects-a7|prompts/objects-a7.txt|raw/objects-a5.webp
+wildlife-2|prompts/wildlife-2.txt|raw/wildlife.webp
+obstacles|prompts/obstacles.txt|raw/objects-a5.webp

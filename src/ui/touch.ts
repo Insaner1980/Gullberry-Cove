@@ -1,0 +1,202 @@
+import type { Sound } from '../audio/audio.ts'
+import { findUrl } from '../art/assets.ts'
+import { onLand, shareOf, WILDLIFE, type Point } from '../content/island.ts'
+import { LANDMARKS, landmarkAt, middleOf, type LandmarkDef } from '../content/landmarks.ts'
+import { OBJECTS } from '../content/objects.ts'
+import { PEOPLE } from '../content/people.ts'
+import { TREATS, type Treat } from '../content/seasons.ts'
+import type { Size, Spot } from '../island/camera.ts'
+import type { Scene } from '../island/scene.ts'
+import { CHOICE_FROM, mayChoose, spotOf } from '../save/places.ts'
+import type { Progress } from '../save/progress.ts'
+import { toldBy } from '../save/wishes.ts'
+import { focusOn, h } from './dom.ts'
+import { Guide } from './guide.ts'
+import { wideButton } from './parts.ts'
+
+type Options = {
+  root: HTMLElement; scene: Scene; sound: Sound; progress: Progress; save: () => void; calm: () => boolean
+  /** Something else lies over the island. */
+  busy: () => boolean
+  /** The place of the next level has changed, or a thing has been moved. */
+  changed: () => void
+}
+type Touch = { place: (treat: Treat) => void; hint: () => void; leave: () => void }
+
+/** The top of something on the screen, and where its lower edge is. */
+type Top = Spot & { below: number }
+
+/** A finger that moves less than this has tapped. */
+const STILL = 10
+const BUBBLE_MS = 4200
+/** The room that the first hint takes above the hand. */
+const HINT = { width: 270, height: 130 }
+const HAND = { width: 60, height: 70 }
+/** Bubbles keep this far from the edge of the screen. */
+const EDGE = 10
+const STEP = 8
+const KEYS: Readonly<Record<string, Point>> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }
+const LEARNT = 'island'
+
+/** Fingers on the island itself: it can be dragged, everyone and everything on it answers a tap, and things from the shop can be moved. */
+export function createTouch({ root, scene, sound, progress, save, calm, busy, changed }: Options): Touch {
+  const layer = h('div', { class: 'touch-layer' })
+  const guide = new Guide(layer, calm)
+  root.append(layer)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let moving: { treat: Treat; at: Point; sign: HTMLElement } | null = null
+  let finger: { id: number; from: Point; last: Point; still: boolean; carries: Point | null } | null = null
+
+  const onScreen = (at: Point): Spot => { const { x, y } = shareOf(at); return scene.toScreen(x, y) }
+  function quiet(): void {
+    clearTimeout(timer)
+    guide.hide()
+    layer.querySelector('.bubble')?.remove()
+  }
+  /** The left edge of something around this point that stays on the screen. */
+  const leftOf = (x: number, { width }: Size): number => Math.min(innerWidth - width - EDGE, Math.max(EDGE, x - width / 2))
+  /** Whether something of this size here is on the screen and leaves all signs and buttons in sight. */
+  function clear([left, top]: Point, { width, height }: Size): boolean {
+    const signs = [...root.querySelectorAll('.home-signs > *, .level-tools > *, .home-actions > *')].map((e) => e.getBoundingClientRect())
+    return top >= EDGE && top + height <= innerHeight - EDGE && left >= EDGE && left + width <= innerWidth - EDGE && !signs.some((r) => r.width > 0 && r.right > left && r.left < left + width && r.bottom > top && r.top < top + height)
+  }
+  /** A few words above something on the screen, below it or beside the signs when there is no room. */
+  function say(at: Top, name: string, words: string, button?: { label: string; run: () => void }): void {
+    quiet()
+    const node = h('div', { class: 'bubble', role: 'status' }, h('b', { text: name }), h('span', { text: words }),
+      button && h('button', { type: 'button', class: 'bubble-button', text: button.label, onclick: () => { quiet(); button.run() } }))
+    layer.append(node)
+    const size = node.getBoundingClientRect()
+    const left = leftOf(at.x, size), above = at.y - size.height - 14
+    const signs = [...root.querySelectorAll('.home-signs > *')].map((e) => e.getBoundingClientRect())
+    const beside = signs[0]!.right + EDGE, under = Math.max(...signs.map((r) => r.bottom)) + EDGE
+    const places: Point[] = [[left, above], [left, at.below], [beside, above], [beside, EDGE], [left, under]]
+    const [x, y] = places.find((p) => clear(p, size)) ?? [left, Math.max(EDGE, above)]
+    node.style.left = `${x}px`
+    node.style.top = `${y}px`
+    if (!calm()) node.animate([{ transform: 'translateY(12px) scale(.7)', opacity: 0 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' })
+    timer = setTimeout(quiet, BUBBLE_MS)
+  }
+
+  function answer(sprite: string): void {
+    const top = scene.placeOf(sprite)!
+    scene.poke(sprite)
+    const treat = TREATS.find((t) => t.id === sprite), animal = WILDLIFE.find((a) => a.id === sprite), person = PEOPLE.find((p) => p.id === sprite)
+    if (treat) { sound.cue('place'); say(top, treat.name, 'From the shop', { label: 'Move', run: () => place(treat) }); return }
+    scene.burst(top.x, top.y + 12, 10, 0.5)
+    if (animal) { sound.answer(animal.id); say(top, animal.name, animal.returns); return }
+    const story = person ? toldBy(person, progress.told).at(-1)! : PEOPLE.flatMap((p) => p.stories).find((s) => findUrl(s.find, '-after') === sprite)!
+    sound.answer(story.find)
+    if (person) say(top, person.name, story.thanks)
+    else say(top, OBJECTS[story.find]!.name, OBJECTS[story.find]!.story)
+  }
+  function visit(landmark: LandmarkDef, at: Point): void {
+    const { name, place: index, words, area: [left, top, right, bottom] } = landmark
+    const grey = scene.isGrey(middleOf(landmark.area))
+    // The smoke stays in sight.
+    const start = onScreen([(left + right) / 2, top]), spot = { x: start.x, y: Math.min(start.y + (landmark.smoke ? -30 : 10), at[1] - 20), below: onScreen([left, bottom]).y + 6 }
+    if (grey) sound.cue('bench')
+    else { sound.answer(landmark.sound); scene.wake(landmark) }
+    const next = mayChoose(progress) && !progress.done.includes(index) && progress.place !== index
+    say(spot, name, grey ? (progress.place === index ? 'The next level brings it back to life.' : 'Nobody has been here for a long time.') : words,
+      next ? { label: 'Next level here', run: () => { progress.place = index; save(); sound.cue('place'); changed(); say(spot, name, 'The next level is played here.') } } : undefined)
+  }
+  function tap(x: number, y: number): void {
+    const sprite = scene.hit(x, y), landmark = landmarkAt(scene.toWorld(x, y))
+    quiet()
+    if (sprite) answer(sprite)
+    else if (landmark) visit(landmark, [x, y])
+    else return
+    learnt()
+  }
+  function learnt(): void { if (!progress.seen.includes(LEARNT)) { progress.seen.push(LEARNT); save() } }
+
+  function place(treat: Treat): void {
+    leave()
+    const at = spotOf(treat, progress.spots)
+    const done = wideButton('Done', 'primary', () => { const { treat: { id } } = moving!; leave(); scene.lookAtAll(700); scene.poke(id); sound.cue('coin'); changed() })
+    const sign = h('p', { class: 'sign cream', role: 'status' })
+    moving = { treat, at, sign }
+    tellHow()
+    done.addEventListener('keydown', (event) => {
+      const step = KEYS[event.key]
+      if (!step || !moving) return
+      event.preventDefault()
+      put([moving.at[0] + step[0], moving.at[1] + step[1]])
+      drop()
+    })
+    layer.append(h('div', { class: 'moving' }, sign, done))
+    root.classList.add('moving-thing')
+    scene.choose(treat.id)
+    scene.lookClose(at)
+    focusOn(done)
+  }
+  function tellHow(): void { if (moving) moving.sign.textContent = `${moving.treat.name}: drag it where you like` }
+  function put(at: Point): void { if (moving) { moving.at = at; scene.put(moving.treat.id, at) } }
+  /** It stays on dry land only. From the water it goes back to where it stood. */
+  function drop(): void {
+    if (!moving) return
+    const { treat, at } = moving
+    if (onLand(at)) { progress.spots[treat.id] = at; save(); sound.cue('place'); tellHow(); return }
+    put(spotOf(treat, progress.spots))
+    sound.cue('reject')
+    moving.sign.textContent = 'It would float away! Try dry land.'
+  }
+  /** Ends whatever is going on here, for another screen. */
+  function leave(): void {
+    quiet()
+    moving = null
+    finger = null
+    scene.choose(null)
+    root.classList.remove('moving-thing')
+    layer.replaceChildren()
+  }
+
+  /** Shows once that the island answers. */
+  function hint(): void {
+    if (progress.level < CHOICE_FROM || progress.seen.includes(LEARNT) || busy() || moving) return
+    // A living house near the middle of the screen, where the words and the hand have room.
+    const middles = LANDMARKS.map(({ area }) => middleOf(area)).filter((m) => !scene.isGrey(m)).map(onScreen)
+    const far = ({ x, y }: Spot): number => Math.hypot(x - innerWidth / 2, y - innerHeight / 2)
+    const near = middles.sort((a, b) => far(a) - far(b)).filter(({ x, y }) => x > 0 && x < innerWidth && clear([leftOf(x, HINT), y - HINT.height], HINT))
+    const at = near.find(({ x, y }) => clear([leftOf(x, HAND), y], HAND)) ?? near[0]
+    if (!at) return
+    say({ x: at.x, y: at.y - 20, below: at.y }, 'Tap the island!', 'Houses, animals and people answer.')
+    clearTimeout(timer)
+    guide.tap(new DOMRect(at.x - 10, at.y - 10, 20, 20))
+  }
+
+  const over = (event: PointerEvent): boolean => !root.classList.contains('home') || busy() || (event.target instanceof Element && event.target.closest('button, dialog, .bubble') !== null)
+  addEventListener('pointerdown', (event) => {
+    if (finger || over(event) || event.button !== 0) return
+    const from: Point = [event.clientX, event.clientY]
+    let carries: Point | null = null
+    if (moving && scene.hit(...from) === moving.treat.id) { const [x, y] = scene.toWorld(...from); carries = [moving.at[0] - x, moving.at[1] - y] }
+    finger = { id: event.pointerId, from, last: from, still: true, carries }
+  })
+  addEventListener('pointermove', (event) => {
+    if (event.pointerId !== finger?.id) { if (event.pointerType === 'mouse') point(event); return }
+    const { clientX: x, clientY: y } = event
+    if (finger.still && Math.hypot(x - finger.from[0], y - finger.from[1]) < STILL) return
+    finger.still = false
+    if (finger.carries) { const [wx, wy] = scene.toWorld(x, y); put([wx + finger.carries[0], wy + finger.carries[1]]) }
+    else { quiet(); scene.pan(x - finger.last[0], y - finger.last[1]) }
+    finger.last = [x, y]
+  })
+  addEventListener('pointerup', (event) => {
+    if (event.pointerId !== finger?.id) return
+    const { still, carries, from } = finger
+    finger = null
+    if (moving) {
+      if (still && !carries) put(scene.toWorld(...from))
+      if (carries ? !still : still) drop()
+    } else if (still) tap(...from)
+  })
+  addEventListener('pointercancel', () => { finger = null; if (moving) put(spotOf(moving.treat, progress.spots)) })
+  function point(event: PointerEvent): void {
+    const answers = !over(event) && (scene.hit(event.clientX, event.clientY) !== null || (!moving && landmarkAt(scene.toWorld(event.clientX, event.clientY)) !== undefined))
+    root.classList.toggle('answers', answers)
+  }
+
+  return { place, hint, leave }
+}

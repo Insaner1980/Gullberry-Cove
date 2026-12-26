@@ -1,0 +1,2 @@
+people-portraits|prompts/people-portraits.txt|raw/island-now.webp
+people-figures|prompts/people-figures.txt|raw/people-portraits.webp

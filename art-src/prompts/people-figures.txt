@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: sprite sheet of small full-body characters for a cozy island game
+Input images: Image 1 shows the ten people. Draw exactly the same ten people, in the same order, with the same faces, hair, clothes and colours.
+Primary request: each person standing, whole body from head to shoes, seen from slightly above in three-quarter view, sturdy storybook proportions with a slightly large head so they read well at a small size. Each has a simple, clear pose, in this exact reading order.
+Row 1: the boat builder with one hand raised in greeting; the sauna keeper holding a small wooden bucket; the gardener with a small watering can; the baker holding a tray with a loaf of bread; the scout waving with one arm up.
+Row 2: the knitter with a ball of red yarn in her hands; the letter carrier holding out an envelope; the mechanic with a spanner in one hand, the other hand on her hip; the miller with a small flour sack under one arm; the lighthouse keeper holding a lit brass lantern.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque figures, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows, no cell borders.
+Composition: an even grid of exactly 5 columns and 2 rows, one person per cell filling about 85 percent of its height, the child clearly shorter than the adults, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, soft shading, light from the upper left. No text.

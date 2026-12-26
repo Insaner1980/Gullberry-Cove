@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import { freshProgress } from '../../src/save/progress.ts'
+import { BACKUP_KEY, SAVE_KEY, Store } from '../../src/save/store.ts'
+
+const shelf = (start: Record<string, string> = {}): { data: Map<string, string>; get: (k: string) => string | null; set: (k: string, v: string) => void } => {
+  const data = new Map(Object.entries(start))
+  return { data, get: (k) => data.get(k) ?? null, set: (k, v) => { data.set(k, v) } }
+}
+const text = (level: number, revision = 0): string => JSON.stringify({ ...freshProgress(), level, revision })
+
+describe('the store', () => {
+  const previous = 'finnvek.patchworkIsland.save.v2'
+  it('prefers the current backup over pre-rename progress when the primary is missing', () => {
+    const storage = shelf({ [BACKUP_KEY]: text(18, 12), [previous]: text(15, 7) })
+    expect(new Store(storage).progress.level).toBe(18)
+  })
+  it.each([null, '{broken'])('recovers the previous backup when the old save is %s', (old) => {
+    const storage = shelf({ [`${previous}.backup`]: text(21, 19) })
+    if (old !== null) storage.set(previous, old)
+    const store = new Store(storage)
+    expect(store.notice).toBe('restored')
+    expect(store.progress.level).toBe(21)
+    store.save()
+    expect(storage.get(BACKUP_KEY)).toEqual(storage.get(SAVE_KEY))
+    expect(new Store(storage).progress).toMatchObject({ level: 21, revision: 20 })
+  })
+  it('gives the renamed game priority and does not resurrect a reset save', () => {
+    const storage = shelf({ [SAVE_KEY]: text(12), [previous]: text(15, 7), [`${previous}.backup`]: text(14) })
+    const store = new Store(storage)
+    expect(store.progress.level).toBe(12)
+    store.reset()
+    storage.data.delete(SAVE_KEY)
+    expect(new Store(storage).progress.level).toBe(1)
+  })
+  it('never imports a newer format or overwrites a newer move during migration', () => {
+    const storage = shelf({ [previous]: text(9, 4) })
+    const store = new Store(storage)
+    storage.set(previous, text(10, 5))
+    store.save()
+    expect(storage.get(SAVE_KEY)).toBeNull()
+    storage.set(previous, JSON.stringify({ version: 99 }))
+    const future = new Store(storage)
+    expect(future.notice).toBe('future')
+    future.save()
+    expect(storage.get(SAVE_KEY)).toBeNull()
+  })
+  it('starts fresh, saves and loads the same progress', () => {
+    const storage = shelf()
+    const store = new Store(storage)
+    expect(store.progress).toEqual(freshProgress())
+    Object.assign(store.progress, { level: 7, place: 3, done: [0, 9, 4, 5, 2, 8] })
+    store.save()
+    expect(new Store(storage).progress).toEqual(store.progress)
+  })
+  it('keeps a backup and falls back to it', () => {
+    const storage = shelf()
+    const store = new Store(storage)
+    for (let level = 2; level <= 12; level++) { store.progress.level = level; store.save() }
+    expect(storage.data.has(BACKUP_KEY)).toBe(true)
+    storage.data.set(SAVE_KEY, '{half')
+    const again = new Store(storage)
+    expect(again.notice).toBe('restored')
+    expect(again.progress.level).toBe(10)
+  })
+  it('never writes over a save of a newer version', () => {
+    const future = JSON.stringify({ version: 99, level: 500 })
+    const storage = shelf({ [SAVE_KEY]: future })
+    const store = new Store(storage)
+    store.save()
+    expect([store.notice, storage.data.get(SAVE_KEY)]).toEqual(['future', future])
+  })
+  it('protects a newer save format that appeared while this window was open', () => {
+    const storage = shelf({ [SAVE_KEY]: text(3, 10) })
+    const store = new Store(storage)
+    const future = JSON.stringify({ version: 99, revision: 10, level: 500 }, null, 2)
+    storage.data.set(SAVE_KEY, future)
+    store.save()
+    expect(storage.data.get(SAVE_KEY)).toBe(future)
+  })
+  it('keeps saving when only the backup has no room', () => {
+    const storage = shelf({ [SAVE_KEY]: text(5, 9) })
+    const store = new Store({ get: storage.get, set(key, value) {
+      if (key === BACKUP_KEY) throw new Error('full')
+      storage.set(key, value)
+    } })
+    store.save()
+    store.progress.coins = 88
+    store.save()
+    expect(new Store(storage).progress).toMatchObject({ coins: 88, revision: 11 })
+  })
+  it('stops when another window has gone further', () => {
+    const storage = shelf({ [SAVE_KEY]: text(3) })
+    const [one, two] = [new Store(storage), new Store(storage)]
+    let told = 0
+    one.onBehind = () => { told++ }
+    two.progress.level = 4
+    two.save()
+    one.save()
+    one.save()
+    expect([told, new Store(storage).progress.level]).toEqual([1, 4])
+  })
+  it('does not overwrite a conflicting save with the same revision', () => {
+    const storage = shelf()
+    const store = new Store(storage)
+    store.save()
+    storage.data.set(SAVE_KEY, text(7, store.progress.revision))
+    store.save()
+    expect(new Store(storage).progress.level).toBe(7)
+  })
+  it('tells once that nothing can be stored', () => {
+    let told = 0
+    const store = new Store({ get: () => null, set: () => { throw new Error('full') } })
+    store.onVolatile = () => { told++ }
+    store.save()
+    store.save()
+    expect(told).toBe(1)
+    expect(new Store({ get: () => { throw new Error('denied') }, set: () => undefined }).notice).toBe('volatile')
+  })
+  it('starts over but keeps the settings', () => {
+    const storage = shelf({ [SAVE_KEY]: text(9, 40) })
+    const store = new Store(storage)
+    store.progress.settings.largeText = true
+    store.reset()
+    expect(new Store(storage).progress).toMatchObject({ level: 1, revision: 41, settings: { largeText: true } })
+  })
+  it.each([8, 9])('never restores an erased island after resetting revision %i', (revision) => {
+    const storage = shelf({ [SAVE_KEY]: text(12, revision), [BACKUP_KEY]: text(9), 'patchwork-island-trial': text(5) })
+    new Store(storage).reset()
+    storage.data.set(SAVE_KEY, '{broken')
+    expect(new Store(storage).progress.level).toBe(1)
+    storage.data.delete(SAVE_KEY)
+    expect(new Store(storage).progress.level).toBe(1)
+  })
+})

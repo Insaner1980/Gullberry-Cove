@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: sprite sheet of puzzle objects for a cozy island restoration game
+Input images: Image 1 is the style reference only.
+Primary request: twelve salvaged household and harbour objects in good, sound, clean but lovingly aged condition, in this exact reading order.
+Row 1: a copper saucepan with long handle; a garden rake with wooden handle, diagonal; a large ornate iron door hinge; an oval lidded biscuit tin painted red with flowers.
+Row 2: the tall green glass bottle from Image 1; a glass jam jar with cloth-covered lid; a curvy cobalt blue glass vase; a round frosted glass lantern globe on a brass collar.
+Row 3: a four-pane window sash; a sea-green glass fishing float in rope netting; an oval hand mirror with wooden handle; a folded knitted Nordic sweater, blue with white pattern.
+Style/medium: hand-painted storybook game art exactly like the watering can, bottle and cardboard box in Image 1: fine dark contour, rich painted texture, soft shading, light from the upper left, believable materials, seen from the front and slightly above.
+Composition/framing: an even grid of exactly 4 columns and 3 rows, one object per cell, centred, every object fills about 80 percent of its cell, generous empty gap between neighbours, nothing touches or overlaps, nothing is cropped.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Constraints: no text, no letters, no numbers, no logos, no captions, no labels. Each object must have a distinct, instantly recognizable silhouette at small size.

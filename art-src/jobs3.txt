@@ -1,0 +1,7 @@
+ui-kit|prompts/ui-kit.txt|../02-First-Sorting-Puzzle.png
+machines|prompts/machines.txt|raw/island-now.webp
+decor-1|prompts/decor-1.txt|raw/island-now.webp
+decor-2|prompts/decor-2.txt|raw/island-now.webp
+bench|prompts/bench.txt|../02-First-Sorting-Puzzle.png
+mill-tower|prompts/mill-tower.txt|raw/mill-crop.webp
+mill-sails|prompts/mill-sails.txt|raw/mill-crop.webp

@@ -1,0 +1,6 @@
+Use case: stylized-concept
+Asset type: rotating game sprite
+Input images: Image 1 is the style reference: match its windmill sails.
+Primary request: only the four sails of an old wooden windmill, seen exactly straight from the front as a perfectly symmetrical X shape, four identical lattice arms with cream canvas cloth, meeting at a round wooden hub exactly in the centre of the image. The rotor fills 95 percent of a square image.
+Scene/backdrop: genuinely transparent background with a clean alpha channel. No tower, no shadow, no glow.
+Constraints: no text.

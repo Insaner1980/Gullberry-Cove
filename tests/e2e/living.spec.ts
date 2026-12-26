@@ -1,0 +1,137 @@
+import type { BrowserContext, Page } from '@playwright/test'
+import { almostWon, at, blankPictures, expect, loaded, open, openLevel, playLevel, tapTile, test } from './driver.ts'
+
+/** The living painting needs a graphics processor, which hidden browsers do not always use on their own. */
+test.use({ launchOptions: async ({ browserName }, use) => { await use(browserName === 'chromium' && process.platform === 'win32' ? { args: ['--use-angle=d3d11'] } : {}) } })
+
+/** A canvas gives only the kind of pen that it was first asked for. */
+const living = (page: Page): Promise<boolean> => page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas.scene')!.getContext('webgl2') !== null)
+const skipWithoutGraphics = async (page: Page, browser: string): Promise<void> => test.skip(browser === 'webkit' && !await living(page), 'This WebKit has no graphics processor')
+/** A part of the painting, without animals, weather, boxes and buttons. */
+async function painting(page: Page, x: number, y: number): Promise<Buffer> {
+  const style = await page.addStyleTag({ content: '#game *:not(canvas.scene:not(.life)) { visibility: hidden !important }' })
+  const picture = await page.screenshot({ clip: { x, y, width: 140, height: 100 } })
+  await style.evaluate((e) => { (e as HTMLElement).remove() })
+  return picture
+}
+/** Open sea in the lower right corner. */
+const sea = (page: Page): Promise<Buffer> => painting(page, 1130, 610)
+/** The number of different colours, one for a blank canvas, and how strong they are, from 0 for grey to 255. */
+const look = (page: Page, picture: Buffer): Promise<{ colours: number; strength: number }> => page.evaluate(async (data) => {
+  const image = new Image()
+  image.src = `data:image/png;base64,${data}`
+  await image.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = canvas.getContext('2d')!
+  pen.drawImage(image, 0, 0)
+  const dots = pen.getImageData(0, 0, image.width, image.height).data
+  let strength = 0
+  for (let i = 0; i < dots.length; i += 4) strength += Math.max(dots[i]!, dots[i + 1]!, dots[i + 2]!) - Math.min(dots[i]!, dots[i + 1]!, dots[i + 2]!)
+  return { colours: new Set(new Uint32Array(dots.buffer)).size, strength: strength * 4 / dots.length }
+}, picture.toString('base64'))
+const colours = async (page: Page, picture: Buffer): Promise<number> => (await look(page, picture)).colours
+const RICH = 200
+/** The first levels after summer and after winter have spread over the whole island. */
+const SUMMER = 11, WINTER = 31
+/** How strong the colours are in the middle of the island. Every level gets a new page, because a page takes only one save. */
+async function strength(context: BrowserContext, level: number): Promise<number> {
+  const page = await context.newPage()
+  await open(page, './', at(level, { done: [] }))
+  const { strength } = await look(page, await painting(page, 570, 310))
+  await page.close()
+  return strength
+}
+const winterIsPaler = async (context: BrowserContext): Promise<void> => {
+  const summer = await strength(context, SUMMER)
+  expect(await strength(context, WINTER)).toBeLessThan(summer * 0.75)
+}
+
+test('the sea moves, and stands still with reduced motion', async ({ page, browserName }) => {
+  await open(page, './', at(4))
+  await skipWithoutGraphics(page, browserName)
+  expect(await living(page)).toBe(true)
+  await page.waitForTimeout(2000)
+  const first = await sea(page)
+  expect(await colours(page, first)).toBeGreaterThan(RICH)
+  await page.waitForTimeout(400)
+  expect((await sea(page)).equals(first)).toBe(false)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await loaded(page)
+  await page.waitForTimeout(500)
+  const still = await sea(page)
+  expect(await colours(page, still)).toBeGreaterThan(RICH)
+  await page.waitForTimeout(400)
+  expect((await sea(page)).equals(still)).toBe(true)
+})
+
+test('winter takes the colours of summer away', async ({ page, context, browserName }) => {
+  await open(page, './', at(4))
+  await skipWithoutGraphics(page, browserName)
+  await winterIsPaler(context)
+})
+
+test('nothing is painted behind the box, and all of it again after a win', async ({ page, browserName }) => {
+  const { progress, last } = almostWon(4)
+  await openLevel(page, progress)
+  await skipWithoutGraphics(page, browserName)
+  const box = (await page.locator('.board').boundingBox())!, x = box.x + box.width / 2 - 70, y = box.y + box.height / 2 - 50
+  expect(await colours(page, await painting(page, x, y))).toBe(1)
+  await tapTile(page, last)
+  await page.locator('.end-card').waitFor()
+  expect(await colours(page, await painting(page, x, y))).toBeGreaterThan(RICH)
+})
+
+test('losing graphics during the first upload does not leave a blank island', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Requires the WebGL context loss extension')
+  let resume!: () => void
+  const held = new Promise<void>((done) => { resume = done })
+  await page.route('**/art/now-hd.webp', async (route) => { await held; await route.continue() })
+  try {
+    await page.goto('./', { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => document.querySelector('canvas.scene'))
+    await page.evaluate(async () => {
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.scene')!
+      const tool = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!
+      await new Promise<void>((done) => {
+        canvas.addEventListener('webglcontextlost', () => setTimeout(() => tool.restoreContext(), 50), { once: true })
+        canvas.addEventListener('webglcontextrestored', () => done(), { once: true })
+        tool.loseContext()
+      })
+    })
+  } finally { resume() }
+  await loaded(page)
+  await expect.poll(async () => colours(page, await sea(page))).toBeGreaterThan(RICH)
+})
+
+test('the painting comes back after the system has taken the graphics away', async ({ page, browserName }) => {
+  // Between autumn and winter, which both have to be coloured again.
+  await openLevel(page, at(24))
+  await skipWithoutGraphics(page, browserName)
+  await page.evaluate(() => {
+    const tool = document.querySelector<HTMLCanvasElement>('canvas.scene')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!
+    Object.assign(window, { tool })
+    tool.loseContext()
+  })
+  // Play goes on in the meantime.
+  await playLevel(page, { tapped: (taps) => Promise.resolve(taps >= 3) })
+  await page.evaluate(() => (window as unknown as { tool: WEBGL_lose_context }).tool.restoreContext())
+  await expect.poll(async () => colours(page, await sea(page))).toBeGreaterThan(RICH)
+})
+
+for (const [what, breakIt] of [
+  ['has no graphics processor', () => {
+    const real = HTMLCanvasElement.prototype.getContext as (kind: string, ...rest: unknown[]) => unknown
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind === 'webgl2' ? null : real.call(this, kind, ...rest) } as typeof HTMLCanvasElement.prototype.getContext
+  }],
+  ['cannot run the moving painting', () => { WebGL2RenderingContext.prototype.getProgramParameter = () => false }],
+] as const) {
+  test(`a browser that ${what} shows the still painting`, async ({ page, context }) => {
+    await context.addInitScript(breakIt)
+    await openLevel(page, at(4))
+    expect(await living(page)).toBe(false)
+    expect(await blankPictures(page)).toEqual([])
+    await playLevel(page, { tapped: (taps) => Promise.resolve(taps >= 3) })
+    expect(await colours(page, await sea(page))).toBeGreaterThan(RICH)
+    await winterIsPaler(context)
+  })
+}

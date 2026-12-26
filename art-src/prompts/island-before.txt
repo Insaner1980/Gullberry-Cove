@@ -1,0 +1,20 @@
+Use case: precise-object-edit
+Asset type: "before" background plate that is cross-faded against the edit target in a game, so alignment matters
+Input images: Image 1 is the edit target.
+Primary request: Show this exact same island abandoned for thirty years. Every building, rock, tree trunk, path and shoreline stays at exactly the same pixel position, same camera, same scale, same painting style. Only the condition changes.
+Changes:
+- Pier: several planks missing with dark water visible, crooked posts, weeds. The rowing boat is half sunk and grey.
+- Red boathouse: roof sheets missing with bare rafters, paint peeling to grey wood, one door hanging crooked, broken round window.
+- Potting shed: collapsed roof corner, door off, no pots. Greenhouse: most panes missing or broken, rusty bent frame, dead vines. Vegetable bed empty with dry soil, NO watering can.
+- Footbridge: middle section collapsed, only two broken stumps left. Stream nearly dry with mud.
+- Ranger shelter: bare leaning posts, torn canvas rags.
+- Red house and green cottage: faded grey paint, boarded windows, missing roof tiles.
+- Yellow café: dirty faded paint, boarded windows, no awning, no furniture, no flowers, a few roof tiles missing.
+- Market: stalls are bare broken frames, no goods, no bicycle, weeds between cobbles.
+- Brick workshop: dark, doors broken, windows smashed, roof holes, no ivy flowers. Sorting hall: sagging roof with holes, empty dark bays, unlit lamps, crumbling quay.
+- Beach hut: leaning, faded, a missing door. Sauna: cold chimney, no smoke, hole in roof, moss.
+- Windmill: torn sails, two sail arms broken to bare lattice stubs. Lookout: broken railing, no roof, no telescope.
+- Lighthouse: DARK unlit lantern room with broken glass, dirty stained peeling walls.
+- Vegetation: no flowers at all, dry ochre and grey-olive grass, bare shrubs, brambles, overgrown faint paths, some dead trees, but keep one lush green flowering patch around the birches in the middle of the island.
+- Overcast soft cool daylight, muted greyed colours, sea a little greyer.
+Constraints: no text, no people, no animals, no interface, no border. Still beautiful and calm, melancholic, not scary.

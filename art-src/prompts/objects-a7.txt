@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: sprite sheet of puzzle objects for a cozy island restoration game
+Input images: Image 1 is the style reference only. Do not repeat its objects.
+Primary request: twelve salvaged household and harbour objects in good, sound, clean but lovingly aged condition, in this exact reading order.
+Row 1: an orange and white ring lifebuoy with a rope around it; a violin with its bow laid beside it, honey brown; a small blue and gold marching drum with two drumsticks on top; a paper pinwheel on a stick with sails in four bright colours.
+Row 2: a small carved wooden cuckoo clock shaped like a house with a pine cone weight, plain dial with tick marks only; a white and red painted wooden rocking horse; a wooden box coffee grinder with a brass hand crank on top; an old kitchen balance scale in cream enamel with two brass pans.
+Row 3: a black vintage hand-crank sewing machine with a gold painted leaf ornament; a pair of black and brass binoculars; a tan leather suitcase with two straps and brass corners; a painted wooden spinning top with purple and green stripes.
+Style/medium: hand-painted storybook game art exactly like Image 1: fine dark contour, rich painted texture, soft shading, light from the upper left, believable materials, seen from the front and slightly above.
+Composition/framing: an even grid of exactly 4 columns and 3 rows, one object per cell, centred, every object fills about 80 percent of its cell, generous empty gap between neighbours, nothing touches or overlaps, nothing is cropped.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Constraints: no text, no letters, no numbers, no logos, no captions, no labels. Each object must have a distinct, instantly recognizable silhouette and its own main colour at small size.

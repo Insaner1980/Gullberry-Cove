@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: sprite sheet of small placeable decorations for an isometric island game
+Input images: Image 1 is the style reference only.
+Primary request: twenty separate garden and harbour decorations seen from the same elevated three-quarter isometric angle as the buildings in Image 1, in this exact reading order.
+Row 1: a coil of thick rope; a garland of red and white buoys on two posts; an old anchor used as a flower planter; a weathered dock bench; a model sailing ship on a wooden stand.
+Row 2: a raised wooden herb box; a copper rain chain hanging from a small post into a bowl; a white wooden flower arch with climbing roses; a potting table with pots and tools; a short curved row of stepping stones.
+Row 3: a seat carved from a log; a wooden trail marker post with a plain painted arrow; a cluster of tall ferns; a carved wooden owl on a stump; a patch of red-capped and brown mushrooms.
+Row 4: a café chalkboard easel with a drawn coffee cup; a window basket full of geraniums on a small stand; a wooden bicycle stand; a yellow market parasol with a small table; a little free library box on a post with books.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 5 columns and 4 rows, one decoration per cell filling about 80 percent, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, rich texture, light from the upper left. Distinct silhouettes that stay readable when small. No text, no letters, no people.

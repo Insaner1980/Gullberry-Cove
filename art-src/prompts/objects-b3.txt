@@ -1,0 +1,9 @@
+Use case: precise-object-edit
+Asset type: sprite sheet, "damaged" twin of the attached sheet for a cozy puzzle game
+Input images: Image 1 is the edit target.
+Primary request: Keep the same twelve objects in the same grid cells at the same size, angle, colours and painting style, but give each one a clearly visible fault that reads at small size. More dust, fading and wear overall.
+Row 1: sail with a long torn seam; scarf with holes and tassels coming loose; canvas bag with its strap torn off at one side; blanket with a frayed unravelling edge and a hole.
+Row 2: curtain with a dropped ragged hem and one ring missing; sun hat with an unravelling brim; mittens with a hole in one thumb and pulled threads; cardboard box flattened and folded, tidy.
+Row 3: newspaper crumpled and yellowed; map torn along one fold; notebook with a split spine and loose pages; paper tubes squashed and dented.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Constraints: 4 columns by 3 rows, nothing touches its neighbour, nothing cropped, no text, no letters, no labels.

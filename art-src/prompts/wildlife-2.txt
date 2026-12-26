@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: sprite sheet of wildlife for a cozy island game
+Input images: Image 1 is the style reference. Match its painting style and level of detail. Do not repeat its animals.
+Primary request: eight separate animals, natural and accurate, side or three-quarter view as seen from slightly above, in this exact reading order.
+Row 1: a white mute swan swimming, facing right, with no water drawn; a green-brown common frog sitting, facing right; a barn swallow flying with spread wings and long tail streamers, facing right; a red fox walking, facing right.
+Row 2: a brown tawny owl perched upright, seen from the front; a Eurasian otter's head and shoulders rising from the water, with no water drawn; a roe deer doe standing, facing left, looking at the viewer; an Atlantic puffin standing, facing right.
+Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
+Composition: an even grid of exactly 4 columns and 2 rows, one animal per cell filling about 75 percent, generous gaps, nothing touches or is cropped.
+Style: hand-painted storybook game art like Image 1, fine dark contour, soft shading, light from the upper left. No text.
