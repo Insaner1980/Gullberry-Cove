@@ -1,7 +1,9 @@
+import { DAILY_LEVEL } from '../puzzle/maker.ts'
+import { freshRecords, TOP_SCORES, type Records } from './records.ts'
 import { countKinds, SET, SHELF, type Snapshot } from '../puzzle/rules.ts'
 import { OBJECTS } from '../content/objects.ts'
 import { PEOPLE } from '../content/people.ts'
-import { TREATS } from '../content/seasons.ts'
+import { ISLES, TREATS } from '../content/seasons.ts'
 import { onLand, type Point } from '../content/island.ts'
 import { CHAPTER, PLACES, validTiles } from '../puzzle/levels.ts'
 import { placesLeft } from './places.ts'
@@ -16,6 +18,7 @@ export type Settings = {
   music: number
   /** `auto` follows the operating system. */
   reduceMotion: 'auto' | 'on' | 'off'
+  tips: boolean
   highContrast: boolean
   largeText: boolean
   /** Only on devices that can shake. */
@@ -33,6 +36,10 @@ export type Progress = {
   place: number
   done: number[]
   coins: number
+  beachLevel: number
+  pearls: number
+  voyages: string[]
+  cottage: { walls: number; roof: number; flowers: boolean }
   helpers: Record<Helper, number>
   /** Fits the difficulty to the player: below zero for one who wins easily. */
   ease: number
@@ -55,20 +62,47 @@ export type Progress = {
   days: number
   settings: Settings
   game: Game | null
+  daily: { day: string; game: Game | null; best: number }
+  records: Records
 }
 
 /** Sets of one find that make it good as new, and the coins for it. */
 export const AS_NEW = 10
 export const MEND_COINS = 50
 
-export const VERSION = 6
-const freshSettings = (): Settings => ({ muted: false, effects: 0.8, ambience: 0.5, music: 0.45, reduceMotion: 'auto', highContrast: false, largeText: false, vibration: true })
-export const freshProgress = (): Progress => ({ version: VERSION, revision: 0, level: 1, place: 0, done: [], coins: 0, helpers: { undo: 3, magnet: 1, shuffle: 1 }, ease: 0, losses: 0, finds: {}, treats: [], spots: {}, wish: null, told: {}, granted: 0, seen: [], day: '', days: 0, settings: freshSettings(), game: null })
+export const VERSION = 9
+const freshSettings = (): Settings => ({ muted: false, effects: 0.8, ambience: 0.5, music: 0.45, reduceMotion: 'auto', tips: true, highContrast: false, largeText: false, vibration: true })
+export const freshProgress = (): Progress => ({ version: VERSION, revision: 0, level: 1, place: 0, done: [], coins: 0, beachLevel: 0, pearls: 0, voyages: [], cottage: { walls: 0, roof: 0, flowers: false }, helpers: { undo: 3, magnet: 1, shuffle: 1 }, ease: 0, losses: 0, finds: {}, treats: [], spots: {}, wish: null, told: {}, granted: 0, seen: [], day: '', days: 0, settings: freshSettings(), game: null, daily: { day: '', game: null, best: 0 }, records: freshRecords() })
 
-const whole = (value: unknown, least: number, otherwise: number): number => (Number.isInteger(value) && (value as number) >= least ? value as number : otherwise)
+const whole = (value: unknown, least: number, otherwise: number): number => (Number.isSafeInteger(value) && (value as number) >= least ? value as number : otherwise)
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [])
 type Loose<T> = { [K in keyof T]?: unknown }
 const record = <T>(value: unknown): Loose<T> => (typeof value === 'object' && value !== null ? value : {})
+
+const dateKey = (value: unknown): string => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && new Date(value).toJSON()?.startsWith(value) ? value : ''
+
+function cleanRecords(data: unknown, level: number): Records {
+  const r = record<Records>(data)
+  const n = (value: unknown): number => whole(value, 0, 0)
+  const levels = Array.isArray(r.levels) ? r.levels.flatMap((entry) => {
+    const row = record<Records['levels'][number]>(entry)
+    const at = n(row.level)
+    return at && at < level ? [{ level: at, coins: n(row.coins) }] : []
+  }) : []
+  const challenges = Array.isArray(r.challenges) ? r.challenges.flatMap((entry) => {
+    const row = record<Records['challenges'][number]>(entry)
+    const day = dateKey(row.day)
+    return day && n(row.points) ? [{ day, points: n(row.points) }] : []
+  }) : []
+  levels.sort((a, b) => b.coins - a.coins)
+  challenges.sort((a, b) => b.points - a.points)
+  return {
+    streak: n(r.streak), bestStreak: n(r.bestStreak), cleanStreak: n(r.cleanStreak), bestClean: n(r.bestClean), unassisted: n(r.unassisted),
+    chain: n(r.chain), chests: n(r.chests), dailyWins: n(r.dailyWins), claimed: [...new Set(texts(r.claimed))],
+    levels: levels.slice(0, TOP_SCORES),
+    challenges: challenges.slice(0, TOP_SCORES),
+  }
+}
 
 /** Reads any earlier save. What makes no sense falls back to a fresh start of that part only. */
 export function clean(data: unknown): Progress {
@@ -79,10 +113,18 @@ export function clean(data: unknown): Progress {
   const level = old.version === undefined && old.wins !== undefined ? Math.max(whole(old.level, 0, 0), whole(old.wins, 0, 0)) + 1 : whole(old.level, 1, 1)
   const counts = (value: unknown): Record<string, number> => Object.fromEntries(Object.entries(record<Record<string, number>>(value)).filter(([, n]) => whole(n, 1, 0) > 0)) as Record<string, number>
   const told = Object.fromEntries(Object.entries(counts(old.told)).flatMap(([id, n]) => { const who = PEOPLE.find((p) => p.id === id); return who ? [[id, Math.min(n, who.stories.length)]] : [] }))
+  const daily = record<Progress['daily']>(old.daily)
+  const date = dateKey(daily.day)
+  const cottage = record<Progress['cottage']>(old.cottage)
+  const colour = (n: unknown): number => n === 1 || n === 2 ? n : 0
   const treats = texts(old.treats).filter((id) => TREATS.some((t) => t.id === id))
   return {
     version: VERSION, revision: whole(old.revision, 0, 0), level, ...cleanPlaces(old.place, old.done, level),
     coins: whole(old.coins, 0, 0),
+    beachLevel: whole(old.beachLevel, 1, 0) === level ? level : 0,
+    pearls: whole(old.pearls, 0, 0) % 3,
+    voyages: [...new Set(texts(old.voyages).filter((id) => ISLES.some((i) => i.id === id && level > i.wins)))],
+    cottage: { walls: colour(cottage.walls), roof: colour(cottage.roof), flowers: cottage.flowers === true },
     helpers: { undo: whole(helpers.undo, 0, fresh.helpers.undo), magnet: whole(helpers.magnet, 0, fresh.helpers.magnet), shuffle: whole(helpers.shuffle, 0, fresh.helpers.shuffle) },
     ease: typeof old.ease === 'number' && Math.abs(old.ease) <= 1 ? old.ease : 0,
     losses: whole(old.losses, 0, 0),
@@ -90,7 +132,10 @@ export function clean(data: unknown): Progress {
     treats, spots: Object.fromEntries(Object.entries(record<Progress['spots']>(old.spots)).filter((entry): entry is [string, Point] => treats.includes(entry[0]) && Array.isArray(entry[1]) && entry[1].length === 2 && entry[1].every(Number.isInteger) && onLand(entry[1] as unknown as Point))),
     wish: cleanWish(old.wish, told), told, granted: whole(old.granted, 0, 0),
     seen: texts(old.seen),
-    day: typeof old.day === 'string' ? old.day : '', days: whole(old.days, 0, 0),
+    day: dateKey(old.day),
+    daily: date ? { day: date, best: whole(daily.best, 0, 0), game: cleanGame(daily.game, DAILY_LEVEL) } : fresh.daily,
+    records: cleanRecords(old.records, level),
+    days: whole(old.days, 0, 0),
     // Version 2 knew only the mute switch.
     settings: cleanSettings({ muted: old.muted, ...record<Settings>(old.settings) }),
     game: cleanGame(old.game, level),
@@ -108,13 +153,15 @@ function cleanWish(data: unknown, told: Record<string, number>): Wish | null {
   const { who, find, sets, made, story } = record<Wish>(data)
   const person = PEOPLE.find((p) => p.id === who)
   if (!person || typeof find !== 'string' || !Object.hasOwn(OBJECTS, find) || whole(sets, 1, 0) === 0) return null
-  if (story === true && person.stories[told[person.id] ?? 0]?.find !== find) return null
-  return { who: person.id, find, sets: sets as number, made: whole(made, 0, 0), story: story === true }
+  const request = person.stories[told[person.id] ?? 0]
+  if (story === true ? request?.find !== find || request.sets !== sets : sets !== 4 && sets !== 6) return null
+  return { who: person.id, find, sets: sets as number, made: Math.min(whole(made, 0, 0), sets as number), story: story === true }
 }
 function cleanSettings(old: Loose<Settings>): Settings {
   const loudness = (value: unknown, otherwise: number): number => (typeof value === 'number' && value >= 0 && value <= 1 ? value : otherwise)
   const fresh = freshSettings()
   return {
+    tips: old.tips !== false,
     muted: old.muted === true, highContrast: old.highContrast === true, largeText: old.largeText === true, vibration: old.vibration !== false,
     effects: loudness(old.effects, fresh.effects), ambience: loudness(old.ambience, fresh.ambience), music: loudness(old.music, fresh.music),
     reduceMotion: old.reduceMotion === 'on' || old.reduceMotion === 'off' ? old.reduceMotion : 'auto',
@@ -123,17 +170,23 @@ function cleanSettings(old: Loose<Settings>): Settings {
 function cleanGame(data: unknown, level: number): Game | null {
   const game = data as Game | null | undefined
   try {
-    if (!game || game.level !== level) return null
+    if (game?.level !== level) return null
     const { tiles, lying, shelf, taken } = game.pile
     if (!validTiles(tiles) || !Array.isArray(lying) || !lying.length || !Array.isArray(shelf) || !Array.isArray(taken)) return null
     const known = (id: number): boolean => tiles[id]?.id === id
     const once = new Set([...lying, ...shelf])
-    const right = shelf.length <= SHELF && once.size === lying.length + shelf.length && [...once].every(known)
+    const gull = whole(game.pile.gull, 0, 0)
+    const right = shelf.length <= SHELF - Number(gull > 0) && once.size === lying.length + shelf.length && [...once].every(known)
       && taken.length === shelf.length && new Set(taken).size === shelf.length && taken.every((id) => shelf.includes(id))
+      && [...countKinds(shelf.map((id) => tiles[id]!)).values()].every((count) => count < SET)
       && [...countKinds([...once].map((id) => tiles[id]!)).values()].every((count) => count % SET === 0)
+    if (!right) return null
     // Version 3 knew no tide.
-    const pile = { ...game.pile, gull: whole(game.pile.gull, 0, 0), tide: whole(game.pile.tide, 0, 0) }
-    return right ? { ...game, pile, sets: whole(game.sets, 1, 1), landed: whole(game.landed, 0, 0), earned: whole(game.earned, 0, 0), rescues: whole(game.rescues, 0, 0) } : null
+    const pile = { ...game.pile, gull, tide: whole(game.pile.tide, 0, 0) }
+    const sets = tiles.length / SET
+    // A set is already gone from the pile and shelf while its light is still flying.
+    return { level, pile, sets, landed: sets - once.size / SET,
+      helped: game.helped === true, earned: whole(game.earned, 0, 0), rescues: whole(game.rescues, 0, 0) }
   } catch { return null }
 }
 

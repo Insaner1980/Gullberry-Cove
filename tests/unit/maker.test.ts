@@ -82,7 +82,16 @@ it('finishes the same search if the worker fails to load', async () => {
   } finally { vi.unstubAllGlobals() }
 })
 
-// There is no worker here, so levels are made at once, as in a browser without them.
+it('lets the browser handle input during a search without workers', async () => {
+  vi.stubGlobal('Worker', undefined)
+  try {
+    const level = new Maker(memory(), 4).get(4, 0, 0)
+    const input = new Promise<string>((resolve) => setTimeout(() => resolve('tap'), 0))
+    expect(await Promise.race([level, input])).toBe('tap')
+    expect(await level).toEqual(makeLevel(4))
+  } finally { vi.unstubAllGlobals() }
+})
+
 describe('levels that are ready for the next visit', () => {
   it('are kept and used again', async () => {
     const store = memory()
@@ -94,8 +103,21 @@ describe('levels that are ready for the next visit', () => {
   })
   it('are made again after a new start, or when they make no sense', async () => {
     const strange = { ...marked, tiles: marked.tiles.map((t) => ({ ...t, kind: 'nothing' })) }
-    for (const [text, current] of [[kept({ ...marked, level: 9 }), 2], [kept(strange), 2], [kept({ ...marked, tiles: [] }), 2], [kept(null), 2], ['{', 2], ['null', 2], [kept(marked), 3]] as const) {
+    const stuck = { ...marked, tiles: marked.tiles.map((t) => ({ ...t, wrap: 'rope' })) }
+    for (const [text, current] of [[kept({ ...marked, level: 9 }), 2], [kept(strange), 2], [kept(stuck), 2], [kept({ ...marked, tiles: [] }), 2], [kept(null), 2], ['{', 2], ['null', 2], [kept(marked), 3]] as const) {
       expect((await new Maker(memory(text), current).get(2, 0, 0)).rate).toBe(1)
+    }
+  })
+  it('discards a cached pile that cannot form complete sets', async () => {
+    const broken = structuredClone(marked)
+    broken.tiles[0]!.kind = broken.tiles.find((tile) => tile.kind !== broken.tiles[0]!.kind)!.kind
+    expect(await new Maker(memory(kept(broken)), 2).get(2, 0, 0)).toEqual(makeLevel(2))
+  })
+  it('regenerates cached tiles outside the board', async () => {
+    for (const spot of [{ x: 500 }, { y: 500 }]) {
+      const broken = structuredClone(marked)
+      broken.tiles[0] = { ...broken.tiles[0]!, ...spot }
+      expect(await new Maker(memory(kept(broken)), 2).get(2, 0, 0)).toEqual(makeLevel(2))
     }
   })
   it('keys each deal by difficulty, reuses the first pile and discards older deals', async () => {

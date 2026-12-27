@@ -31,7 +31,7 @@ export async function flyCoins(from: Spot, purse: HTMLElement, count: number, { 
   })
   await flights[0]
   landed()
-  purse.animate([{ transform: 'none' }, { transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 240, iterations: Math.min(3, count) })
+  if (!calm()) purse.animate([{ transform: 'none' }, { transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 240, iterations: Math.min(3, count) })
   await Promise.all(flights)
 }
 
@@ -41,7 +41,7 @@ export function tally(amount: number, { calm, cue }: Stage): HTMLElement {
   const begin = performance.now(), ms = Math.min(900, 300 + amount * 6)
   let ticks = 0
   const step = (now: number): void => {
-    const share = Math.min(1, Math.max(0, now - begin) / ms)
+    const share = calm() ? 1 : Math.min(1, Math.max(0, now - begin) / ms)
     node.textContent = `+${Math.round(amount * share)}`
     if (share * 5 > ticks) { ticks++; cue('coin') }
     if (share < 1 && node.isConnected) requestAnimationFrame(step)
@@ -70,6 +70,7 @@ export function crate(goodies: readonly Goody[], purse: HTMLElement, stage: Stag
   async function open(): Promise<void> {
     box.disabled = true
     buzz('open')
+    cue('chest')
     if (!calm()) {
       cue('place')
       await box.firstElementChild!.animate([{ transform: 'none' }, { transform: 'rotate(-7deg) scale(1.05)' }, { transform: 'rotate(7deg) scale(1.1)' }, { transform: 'rotate(-7deg) scale(1.13)' }, { transform: 'scale(1.2, .82)' }], { duration: SHAKE_MS }).finished.catch(() => undefined)

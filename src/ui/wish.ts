@@ -2,7 +2,7 @@ import { artUrl, findUrl } from '../art/assets.ts'
 import { OBJECTS } from '../content/objects.ts'
 import type { PersonDef } from '../content/people.ts'
 import type { Progress } from '../save/progress.ts'
-import { isGranted, personOf, wordsOf, type Wish } from '../save/wishes.ts'
+import { isGranted, personOf, wishReward, wordsOf, type Wish } from '../save/wishes.ts'
 import { h, picture } from './dom.ts'
 import { openSheet } from './sheet.ts'
 
@@ -12,8 +12,17 @@ const dots = ({ made, sets }: Wish): HTMLElement => h('span', { class: 'dots' },
 const need = (wish: Wish): HTMLElement => h('span', { class: 'need' }, picture(findUrl(wish.find)), h('span', {}, h('b', { text: OBJECTS[wish.find]!.name }), dots(wish)))
 const countOf = (wish: Wish): string => (isGranted(wish) ? 'all found' : `${wish.made} of ${wish.sets} sets`)
 
+export function wishTip(wish: Wish): string {
+  const name = OBJECTS[wish.find]!.name.toLowerCase()
+  const reward = `Win the level to earn ${wishReward(wish)} coins.`
+  if (isGranted(wish)) return `${personOf(wish.who).name}’s order is ready! ${reward}`
+  const left = wish.sets - wish.made
+  return `${wish.made} of ${wish.sets} sets for ${personOf(wish.who).name}. ` +
+    (left === 1 ? `Match 3 more ${name} tiles. ${reward}` : `Make ${left} sets of 3 ${name} tiles.`)
+}
+
 /** A small sign that shows who asks for what, and how far it is. A tap tells more. */
-type WishChip = { element: HTMLElement; draw: (wish?: Wish | null) => void; bump: () => void }
+type WishChip = { element: HTMLButtonElement; draw: (wish?: Wish | null) => void; bump: () => void }
 export function createWishChip(progress: Progress, calm: () => boolean, opened: () => void): WishChip {
   const element = h('button', { type: 'button', class: 'wish-chip' })
   const draw = (wish = progress.wish): void => {
@@ -34,7 +43,7 @@ export const quote = (words: string): HTMLElement => h('p', { class: 'quote', te
 function openWish(progress: Progress, wish: Wish): void {
   openSheet({ title: 'A wish', look: 'note', content: [
     speaker(personOf(wish.who)), quote(wordsOf(wish, progress).ask), need(wish),
-    h('p', { class: 'quiet', text: isGranted(wish) ? 'All found! They are handed over when you win a level.' : 'You will meet this find in every level. Make sets of it.' }),
+    h('p', { class: 'quiet', text: wishTip(wish) }),
   ] })
 }
 /** The wish on the card at the end of a level. A new one is told in full. */

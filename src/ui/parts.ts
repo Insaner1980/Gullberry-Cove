@@ -1,6 +1,8 @@
-import { atlasStyle, UI_URL } from '../art/assets.ts'
+import { atlasStyle, findUrl, UI_URL } from '../art/assets.ts'
+import { GIFT } from '../puzzle/rules.ts'
 import { focusOn, h, picture } from './dom.ts'
 
+export const faceOf = (kind: string): string => kind === GIFT ? UI_URL.closedCrate : findUrl(kind)
 export const coin = (): HTMLImageElement => picture(UI_URL.coin)
 export const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 /** Plays the last movement of something and then takes it away, also when the movement is cut short. `part` is what moves, if not all of it. */

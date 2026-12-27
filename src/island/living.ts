@@ -1,12 +1,10 @@
-import { artUrl, loadUnpacked, persist } from '../art/assets.ts'
+import { LIFE_URL, loadUnpacked, persist } from '../art/assets.ts'
 import type { Look, Looks } from '../content/seasons.ts'
 import { WORLD } from '../content/island.ts'
 import { around, fitTo, RATIO } from './camera.ts'
 import { paintingOf, renew } from './dye.ts'
 import { newTexture, useProgram } from './gl.ts'
 import type { Frame, Painter } from './painter.ts'
-
-export const LIFE_URL = artUrl('life.webp')
 
 /** How the air moves in each look: shadows of clouds, fog, northern lights, glitter on the water and its colour. */
 type Mood = { clouds: number; fog: number; aurora: number; glitter: number; shine: readonly [number, number, number] }
@@ -134,7 +132,10 @@ function weave(): Uint8Array {
         sum[y * CLOTH + x]! += loud * ((knots[j * cells + i]! * (1 - s) + knots[j * cells + next]! * s) * (1 - t) + (knots[below * cells + i]! * (1 - s) + knots[below * cells + next]! * s) * t)
       }
     }
-    for (const v of sum) { if (v < low) low = v; if (v > high) high = v }
+    for (const v of sum) {
+      if (v < low) low = v
+      if (v > high) high = v
+    }
     for (let i = 0; i < sum.length; i++) data[i * 4 + channel] = ((sum[i]! - low) / (high - low)) * 255
   }
   part(0, 4, 4)

@@ -1,0 +1,24 @@
+{
+  "name": "gullberry-cove-deepsec-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DeepSec scanning workspace for Gullberry Cove",
+  "type": "module",
+  "workspaces": [],
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "deepsec": "deepsec",
+    "deepsec:scan": "deepsec scan --project-id gullberry-cove",
+    "deepsec:process": "deepsec process --project-id gullberry-cove --agent codex --model gpt-6.1-sol --thinking-level medium --concurrency 1",
+    "deepsec:revalidate": "deepsec revalidate --project-id gullberry-cove --agent codex --model gpt-6.1-sol --thinking-level medium --concurrency 1",
+    "deepsec:export": "deepsec export --project-id gullberry-cove --format md-dir --out ./findings",
+    "deepsec:report": "pnpm run deepsec:scan && pnpm run deepsec:process && pnpm run deepsec:revalidate && pnpm run deepsec:export",
+    "deepsec:report:custom": "pnpm run deepsec:report"
+  },
+  "dependencies": {
+    "deepsec": "2.3.16"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

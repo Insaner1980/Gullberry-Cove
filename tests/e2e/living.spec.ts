@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { almostWon, at, blankPictures, expect, loaded, open, openLevel, playLevel, tapTile, test } from './driver.ts'
+import { almostWon, at, blankPictures, expect, loaded, open, openLevel, playLevel, press, saved, stocked, tapTile, test } from './driver.ts'
 
 /** The living painting needs a graphics processor, which hidden browsers do not always use on their own. */
 test.use({ launchOptions: async ({ browserName }, use) => { await use(browserName === 'chromium' && process.platform === 'win32' ? { args: ['--use-angle=d3d11'] } : {}) } })
@@ -8,25 +8,29 @@ test.use({ launchOptions: async ({ browserName }, use) => { await use(browserNam
 const living = (page: Page): Promise<boolean> => page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas.scene')!.getContext('webgl2') !== null)
 const skipWithoutGraphics = async (page: Page, browser: string): Promise<void> => test.skip(browser === 'webkit' && !await living(page), 'This WebKit has no graphics processor')
 /** A part of the painting, without animals, weather, boxes and buttons. */
-async function painting(page: Page, x: number, y: number): Promise<Buffer> {
+async function painting(page: Page, x: number, y: number, width = 140, height = 100): Promise<Buffer> {
   const style = await page.addStyleTag({ content: '#game *:not(canvas.scene:not(.life)) { visibility: hidden !important }' })
-  const picture = await page.screenshot({ clip: { x, y, width: 140, height: 100 } })
+  const picture = await page.screenshot({ clip: { x, y, width, height } })
   await style.evaluate((e) => { (e as HTMLElement).remove() })
   return picture
 }
 /** Open sea in the lower right corner. */
 const sea = (page: Page): Promise<Buffer> => painting(page, 1130, 610)
 /** The number of different colours, one for a blank canvas, and how strong they are, from 0 for grey to 255. */
-const look = (page: Page, picture: Buffer): Promise<{ colours: number; strength: number }> => page.evaluate(async (data) => {
+const look = (page: Page, picture: Buffer): Promise<{ colours: number; strength: number; warmShare: number }> => page.evaluate(async (data) => {
   const image = new Image()
   image.src = `data:image/png;base64,${data}`
   await image.decode()
   const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = canvas.getContext('2d')!
   pen.drawImage(image, 0, 0)
   const dots = pen.getImageData(0, 0, image.width, image.height).data
-  let strength = 0
-  for (let i = 0; i < dots.length; i += 4) strength += Math.max(dots[i]!, dots[i + 1]!, dots[i + 2]!) - Math.min(dots[i]!, dots[i + 1]!, dots[i + 2]!)
-  return { colours: new Set(new Uint32Array(dots.buffer)).size, strength: strength * 4 / dots.length }
+  let strength = 0, warm = 0
+  for (let i = 0; i < dots.length; i += 4) {
+    const red = dots[i]!, green = dots[i + 1]!, blue = dots[i + 2]!
+    strength += Math.max(red, green, blue) - Math.min(red, green, blue)
+    if (red > 170 && red - blue > 68) warm++
+  }
+  return { colours: new Set(new Uint32Array(dots.buffer)).size, strength: strength * 4 / dots.length, warmShare: warm * 4 / dots.length }
 }, picture.toString('base64'))
 const colours = async (page: Page, picture: Buffer): Promise<number> => (await look(page, picture)).colours
 const RICH = 200
@@ -36,7 +40,8 @@ const SUMMER = 11, WINTER = 31
 async function strength(context: BrowserContext, level: number): Promise<number> {
   const page = await context.newPage()
   await open(page, './', at(level, { done: [] }))
-  const { strength } = await look(page, await painting(page, 570, 310))
+  // Each visit has different cloud shadows. Sample the village and its surroundings so one shaded roof cannot decide the season.
+  const { strength } = await look(page, await painting(page, 200, 160, 880, 390))
   await page.close()
   return strength
 }
@@ -49,20 +54,33 @@ test('the sea moves, and stands still with reduced motion', async ({ page, brows
   await open(page, './', at(4))
   await skipWithoutGraphics(page, browserName)
   expect(await living(page)).toBe(true)
-  await page.waitForTimeout(2000)
+  await stocked(page)
   const first = await sea(page)
   expect(await colours(page, first)).toBeGreaterThan(RICH)
-  await page.waitForTimeout(400)
-  expect((await sea(page)).equals(first)).toBe(false)
+  await expect.poll(async () => (await sea(page)).equals(first)).toBe(false)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
   await loaded(page)
-  await page.waitForTimeout(500)
+  await stocked(page)
   const still = await sea(page)
   expect(await colours(page, still)).toBeGreaterThan(RICH)
-  await page.waitForTimeout(400)
+  // Observe the still sea over a real frame interval, even on a slow renderer.
+  const start = await page.evaluate(() => performance.now())
+  await page.waitForFunction((since) => performance.now() - since >= 400, start)
   expect((await sea(page)).equals(still)).toBe(true)
 })
+
+for (const level of [39, 61]) {
+  test(`the café paint stays in shadow at night on level ${level}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, './', at(level))
+    // The gable and awning previously lit over a quarter of this area like a lamp.
+    const cafe = await look(page, await painting(page, 593, 290, 98, 81))
+    expect(cafe.colours).toBeGreaterThan(RICH)
+    expect(cafe.warmShare).toBeLessThan(0.05)
+  })
+}
 
 test('winter takes the colours of summer away', async ({ page, context, browserName }) => {
   await open(page, './', at(4))
@@ -82,6 +100,7 @@ test('nothing is painted behind the box, and all of it again after a win', async
 })
 
 test('losing graphics during the first upload does not leave a blank island', async ({ page, browserName }) => {
+  // WebKit on Windows cannot simulate losing a WebGL context.
   test.skip(browserName === 'webkit', 'Requires the WebGL context loss extension')
   let resume!: () => void
   const held = new Promise<void>((done) => { resume = done })
@@ -100,6 +119,7 @@ test('losing graphics during the first upload does not leave a blank island', as
     })
   } finally { resume() }
   await loaded(page)
+  await expect(page.locator('canvas.scene').first()).toBeVisible()
   await expect.poll(async () => colours(page, await sea(page))).toBeGreaterThan(RICH)
 })
 
@@ -113,7 +133,8 @@ test('the painting comes back after the system has taken the graphics away', asy
     tool.loseContext()
   })
   // Play goes on in the meantime.
-  await playLevel(page, { tapped: (taps) => Promise.resolve(taps >= 3) })
+  const { taps } = await playLevel(page, { tapped: async (count) => count >= 3 })
+  expect(taps).toBe(3)
   await page.evaluate(() => (window as unknown as { tool: WEBGL_lose_context }).tool.restoreContext())
   await expect.poll(async () => colours(page, await sea(page))).toBeGreaterThan(RICH)
 })
@@ -135,3 +156,70 @@ for (const [what, breakIt] of [
     await winterIsPaler(context)
   })
 }
+
+test('the windmill hub is darker on a night postcard than on a summer postcard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, './', at(61))
+  await press(page, 'Sea chart')
+  const hub = async (season: string) => {
+    await press(page, season)
+    const photo = page.locator('.print canvas').first()
+    await expect(photo).toBeVisible()
+    // Sample the opaque centre of the sails, independent of their rotation.
+    const red = await photo.evaluate((canvas: HTMLCanvasElement) => canvas.getContext('2d')!.getImageData(817, 95, 1, 1).data[0]!)
+    await page.keyboard.press('Escape')
+    return red
+  }
+  const summer = await hub('Summer')
+  expect(await hub('Midsummer night')).toBeLessThan(summer)
+})
+
+test('island prints compare the whole painting on a phone and leave progress intact', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, './', at(41, { told: { viola: 3, hilda: 1, pip: 2 }, voyages: ['rose'], treats: ['rose-arch'] }))
+  const initial = await saved(page)
+  await press(page, 'Sea chart')
+  await press(page, 'My island photo')
+  const slider = page.getByRole('slider', { name: 'Reveal restored island' })
+  await expect(slider).toBeVisible()
+  const photo = page.locator('.print')
+  await slider.fill('0')
+  const before = await photo.screenshot()
+  await slider.fill('100')
+  expect(await photo.screenshot()).not.toEqual(before)
+  await slider.fill('50')
+  await expect(photo).toHaveClass(/split/)
+  await press(page, 'Hide controls')
+  await expect(slider).toBeHidden()
+  await expect(page.locator('.only-photo .original')).toBeHidden()
+  await photo.click()
+  await expect(slider).toHaveValue('50')
+  const download = page.waitForEvent('download')
+  await press(page, 'Save photo')
+  const image = await download
+  expect(image.suggestedFilename()).toBe('Gullberry-Cove-my-island.jpg')
+  expect(await image.failure()).toBeNull()
+  await image.delete()
+  await page.keyboard.press('Escape')
+  await press(page, /Northern lights/)
+  await expect(slider).toBeVisible()
+  await expect(page.locator('.print canvas').first()).toHaveJSProperty('width', 1672)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  expect(await saved(page)).toEqual(initial)
+})
+
+test('skipping the season celebration leaves the already saved win and its rewards alone', async ({ page }) => {
+  const { progress, last } = almostWon(40, { place: 9 })
+  await openLevel(page, progress)
+  await tapTile(page, last)
+  const skip = page.getByRole('button', { name: 'Skip', exact: true })
+  await expect(skip).toBeVisible()
+  const won = await saved(page)
+  expect(won.level).toBe(41)
+  await skip.click()
+  await expect(skip).toBeHidden()
+  await expect(page.locator('.end-card')).toBeVisible()
+  expect(await saved(page)).toEqual(won)
+})

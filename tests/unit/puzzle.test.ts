@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { carefulPlay } from '../../src/puzzle/bot.ts'
-import { alike, CHAPTER, FINDS, findsAt, hintAfter, makeLevel, newFind, PLACES, planFor, target, withWanted } from '../../src/puzzle/levels.ts'
+import { alike, CHAPTER, FINDS, findsAt, hintAfter, makeLevel, newFind, PLACES, planFor, search, target, withWanted } from '../../src/puzzle/levels.ts'
 import { Pile, seeded, SET, SHELF, type Tile } from '../../src/puzzle/rules.ts'
 import { coinsIn, dayPresent, levelPresent } from '../../src/save/presents.ts'
 import { adjust, clean, freshProgress, rescuePrice } from '../../src/save/progress.ts'
@@ -35,7 +35,7 @@ describe('three of a kind', () => {
     expect(pile.full).toBe(true)
     expect(pile.pick(pile.tiles[7]!).ok).toBe(false)
     pile.makeRoom(SET)
-    expect(pile.shelf.length).toBe(SHELF - SET)
+    expect(pile.shelf).toHaveLength(SHELF - SET)
     expect(shelf(pile)).toContain('aa')
   })
   it('undoes the last tile, and the magnet finishes the nearest set', () => {
@@ -74,6 +74,14 @@ describe('obstacles', () => {
     const stuck = new Pile({ tiles: flat('ab').map((t, i) => (i === 1 ? { ...t, wrap: 'rope' as const } : t)) })
     take(stuck, 0)
     expect(stuck.isFree(stuck.tiles[1]!)).toBe(true)
+  })
+  it('loosens a rope uncovered by the magnet just like a picked set', () => {
+    const tiles = flat('aaabbb')
+    tiles[3]!.wrap = 'rope'
+    tiles[2] = { ...tiles[2]!, x: 6, z: 1 }
+    const pile = new Pile({ tiles })
+    expect(pile.magnet().loosened.map((t) => t.id)).toEqual([3])
+    expect(pile.isFree(pile.tiles[3]!)).toBe(true)
   })
   it('gives the gull one place until enough sets are made', () => {
     const pile = new Pile({ tiles: flat('aaabcdefg'), gull: 1 })
@@ -122,6 +130,14 @@ describe('obstacles', () => {
     pile.undo()
     expect(pile.tide).toBe(tide - 1)
   })
+  it('keeps a move after undoing a shore pick past a cleared set', () => {
+    const tiles = flat('dddccabbbaac').map((t) => ({ ...t, y: 'ac'.includes(t.kind) ? 8 : 0 }))
+    const pile = new Pile({ tiles, tide: 1 })
+    take(pile, 0, 1, 2, 3, 4, 5, 6, 7, 8)
+    expect(pile.undo()?.id).toBe(5)
+    expect(pile.free()).toHaveLength(4)
+    expect(Pile.restore({ ...pile.snapshot(), tide: 9 }).free()).toHaveLength(4)
+  })
   it('lets the water fall when nothing else is left to take', () => {
     const pile = new Pile({ tiles: flat('abc'), tide: 7 })
     expect(pile.isHigh).toBe(true)
@@ -132,10 +148,18 @@ describe('obstacles', () => {
 })
 
 describe('endless levels', () => {
+  it('accepts 17 wins out of 100 at the five-point limit above a 12% target', () => {
+    const steps = search({ level: 120, ease: 0, deals: 0 })
+    let step = steps.next()
+    while (!step.done && step.value[0]!.first < 2000) {
+      step = steps.next(step.value.map(() => ({ tiles: flat('aaa'), wins: 2 })))
+    }
+    expect(steps.next([5, 6, 6].map((wins) => ({ tiles: flat('aaa'), wins })))).toMatchObject({ done: true, value: { rate: 0.17 } })
+  })
   it.each([1, 2, 5, 9, 10, 16, 26, 47, 100, 512])('level %i is complete and can be won', (n) => {
     const level = makeLevel(n)
     expect(uneven(level.tiles)).toEqual([])
-    expect(level.tiles.length).toBe(planFor(n).layers.reduce((a, b) => a + b, 0))
+    expect(level.tiles).toHaveLength(planFor(n).layers.reduce((a, b) => a + b, 0))
     expect(Array.from({ length: 60 }, (_, g) => carefulPlay(level, seeded(g + 1))).some(Boolean)).toBe(true)
   })
   it('is always the same for the same level', () => { expect(makeLevel(23)).toEqual(makeLevel(23)) })
@@ -157,8 +181,8 @@ describe('endless levels', () => {
   })
   it('goes through the seasons without an end', () => {
     for (let c = 1; c < 30; c++) expect(looksOf(c).base).toBe(looksOf(c - 1).fresh)
-    expect(animalsAt(1000).length).toBe(20)
-    expect(new Set(TREATS.map((t) => t.id)).size).toBe(48)
+    expect(animalsAt(1000)).toHaveLength(20)
+    expect(new Set(TREATS.map((t) => t.id)).size).toBe(55)
   })
 })
 
@@ -176,7 +200,7 @@ describe('wishes', () => {
         const kinds = [...new Set(tiles.map((t) => t.kind))]
         expect(shape(tiles)).toEqual(shape(level.tiles))
         expect(uneven(tiles)).toEqual([])
-        expect(kinds.length).toBe(new Set(level.tiles.map((t) => t.kind)).size)
+        expect(kinds).toHaveLength(new Set(level.tiles.map((t) => t.kind)).size)
         expect(kinds.some((a) => kinds.some((b) => alike(a, b)))).toBe(false)
         const most = Math.max(...kinds.filter((k) => k !== 'gift' && k !== newFind(n)).map((k) => tiles.filter((t) => t.kind === k).length))
         expect(tiles.filter((t) => t.kind === wanted).length).toBeGreaterThanOrEqual(most)
@@ -235,7 +259,7 @@ describe('places', () => {
       for (let i = 0; i < CHAPTER; i++) {
         const choices = placeChoices(progress)
         expect(choices).toContain(progress.place)
-        expect(choices.length).toBe(progress.level < CHOICE_FROM ? 1 : Math.min(2, CHAPTER - i))
+        expect(choices).toHaveLength(progress.level < CHOICE_FROM ? 1 : Math.min(2, CHAPTER - i))
         progress.place = choices[Math.floor(random() * choices.length)]!
         mended.push(progress.place)
         progress.level++
@@ -260,6 +284,34 @@ describe('places', () => {
 })
 
 describe('the save', () => {
+  it('keeps usable fields when a date, story count or attempt counter is damaged', () => {
+    const pile = new Pile(makeLevel(1)).snapshot()
+    const game = { level: 1, pile, landed: 1e9, helped: 'false' }
+    expect(clean({ day: 'never', days: 3, game })).toMatchObject({ day: '', days: 3, game: { sets: 3, landed: 0, helped: false } })
+    const wish = { ...nextWish({ level: 8, told: {}, granted: 0 }), sets: 99 }
+    expect(clean({ level: 8, wish, day: '2026-12-24' })).toMatchObject({ wish: null, day: '2026-12-24' })
+  })
+  it('drops an impossible shelf or layer without losing the island', () => {
+    const pile = new Pile(makeLevel(1)).snapshot()
+    const triple = pile.tiles.filter((t) => t.kind === pile.tiles[0]!.kind).map((t) => t.id)
+    for (const shelf of [triple, pile.lying.slice(0, 7)]) {
+      const bad = { ...pile, lying: pile.lying.filter((id) => !shelf.includes(id)), shelf, taken: shelf, gull: 1 }
+      expect(clean({ coins: 25, game: { level: 1, pile: bad } })).toMatchObject({ coins: 25, game: null })
+    }
+    const tile = pile.tiles[0]!
+    for (const spot of [{ z: 1e9 }, { x: 500 }, { y: 500 }]) {
+      pile.tiles[0] = { ...tile, ...spot }
+      expect(clean({ coins: 25, game: { level: 1, pile } })).toMatchObject({ coins: 25, game: null })
+    }
+  })
+  it('rejects a malformed wrap that looks frozen but can be picked', () => {
+    const pile = new Pile(makeLevel(1)).snapshot()
+    const tile = pile.tiles[0]!
+    tile.wrap = 'ice'
+    expect(clean({ game: { level: 1, pile } }).game?.pile.tiles[0]?.wrap).toBe('ice')
+    Object.assign(tile, { wrap: ['ice'] })
+    expect(clean({ coins: 25, game: { level: 1, pile } })).toMatchObject({ coins: 25, game: null })
+  })
   it('rejects incomplete sets and a missing or repeated undo entry', () => {
     const tiles = flat('aaabbb').map((tile) => ({ ...tile, kind: tile.kind === 'a' ? 'bottle' : 'chair' }))
     const pile = new Pile({ tiles })
@@ -273,8 +325,9 @@ describe('the save', () => {
   it('goes on from the same tile', () => {
     const level = makeLevel(30)
     const pile = new Pile(level)
+    pile.magnet()
     for (let i = 0; i < 9 && !pile.full; i++) pile.pick(pile.free()[0]!)
-    const progress = { ...freshProgress(), level: 30, place: 7, done: [0, 1, 2, 3, 4, 5, 6, 8, 9], game: { level: 30, pile: pile.snapshot(), sets: 29, landed: 1, earned: 4, rescues: 0, helped: false } }
+    const progress = { ...freshProgress(), level: 30, place: 7, done: [0, 1, 2, 3, 4, 5, 6, 8, 9], game: { level: 30, pile: pile.snapshot(), sets: 29, landed: 29 - pile.setsLeft, earned: 4, rescues: 0, helped: true } }
     const loaded = clean(JSON.parse(JSON.stringify(progress)))
     expect(loaded).toEqual(progress)
     expect(Pile.restore(loaded.game!.pile).snapshot()).toEqual(pile.snapshot())

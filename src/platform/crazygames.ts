@@ -1,6 +1,7 @@
 /** CrazyGames Full Launch adapter for HTML5 SDK v3. Only part of the `crazygames-full` build. */
-import { browserStore, type KeyValueStore, type Platform } from './platform.ts'
+import { browserStore, type ChooseSave, type KeyValueStore, type Platform } from './platform.ts'
 import { runRewardRequest, type AdCallbacks } from './reward.ts'
+import { SAVE_KEY } from '../save/store.ts'
 
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
 const INIT_LIMIT = 6000
@@ -31,12 +32,13 @@ export function createPlatform(): Platform {
   let game: Sdk['game'] | undefined
   const muteListeners: Array<(muted: boolean) => void> = []
   let playing = false
+  let requesting = false
   let store: KeyValueStore = browserStore
   const safely = (action: () => void): void => {
     try { action() } catch (error) { console.warn('Platform call failed', error) }
   }
 
-  async function init(): Promise<void> {
+  async function init(choose: ChooseSave): Promise<void> {
     let expired = false
     const start = async (): Promise<void> => {
       await loadScript()
@@ -50,19 +52,27 @@ export function createPlatform(): Platform {
       // A late answer must not swap the save store under a running game.
       if (expired) return
       sdk = found
-      try {
-        found.data.getItem('gullberry-cove-probe')
-        store = {
-          // A save made before the data module was enabled is carried over by reading both places.
-          get: (key) => found.data.getItem(key) ?? browserStore.get(key),
-          set: (key, value) => found.data.setItem(key, value),
-        }
-      } catch { store = browserStore }
     }
     await Promise.race([
       start().catch(() => undefined),
       new Promise<void>((resolve) => setTimeout(() => { expired = true; resolve() }, INIT_LIMIT)),
     ])
+    const data = sdk?.data
+    let online: string | null = null
+    try { if (data) online = data.getItem(SAVE_KEY) } catch { await choose(false); return }
+    if (!data) { await choose(false); return }
+    let importing = online === null
+    let local: string | null = null
+    try { local = browserStore.get(SAVE_KEY) } catch { importing = false }
+    if (online && local && online !== local && await choose(true) === 'local') return
+    // Import a pre-portal save only when the portal has no primary save of its own.
+    store = {
+      get: (key) => data.getItem(key) ?? (importing ? browserStore.get(key) : null),
+      set: (key, value) => {
+        data.setItem(key, value)
+        if (key === SAVE_KEY) importing = false
+      },
+    }
   }
 
   return {
@@ -74,7 +84,12 @@ export function createPlatform(): Platform {
       muteListeners.push(listener)
       listener(game?.settings.muteAudio === true)
     },
-    rewardAvailable: () => sdk !== undefined,
-    requestReward: (hooks) => (sdk ? runRewardRequest((callbacks) => sdk!.ad.requestAd('rewarded', callbacks), hooks) : Promise.resolve('declined')),
+    rewardAvailable: () => !requesting && typeof sdk?.ad?.requestAd === 'function',
+    async requestReward(hooks) {
+      if (!sdk || requesting) return 'declined'
+      requesting = true
+      try { return await runRewardRequest((callbacks) => sdk!.ad.requestAd('rewarded', callbacks), hooks) }
+      finally { requesting = false }
+    },
   }
 }

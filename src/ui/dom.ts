@@ -26,7 +26,16 @@ export function fragment(html: string): Element {
 export function picture(url: string, className = ''): HTMLImageElement {
   const src = heldUrl(url)
   const image = h('img', { src, class: className, alt: '', draggable: 'false' })
-  if (!src) void persist(() => hold(url)).then(() => { image.src = heldUrl(url)! })
+  if (!src) {
+    // The first request starts before insertion. Only a picture still on the page needs retries.
+    let first = true
+    void persist(async () => {
+      if (!first && !image.isConnected) return
+      first = false
+      await hold(url)
+      image.src = heldUrl(url)!
+    })
+  }
   return image
 }
 

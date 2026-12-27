@@ -17,6 +17,7 @@ const SCREENS: Record<string, { save?: Progress; run?: (page: Page) => Promise<v
   'first-level': { run: (p) => p.waitForTimeout(1200) },
   'level-12': { save: at(12), run: enter },
   'level-36-ice': { save: at(36), run: enter },
+  'level-45': { save: at(45), run: enter },
   'level-50-lock': { save: at(50), run: enter },
   'level-65-tide': { save: at(65), run: enter },
   'home-summer': { save: at(11, { treats: treats(6) }) },

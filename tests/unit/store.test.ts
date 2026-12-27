@@ -9,7 +9,20 @@ const shelf = (start: Record<string, string> = {}): { data: Map<string, string>;
 const text = (level: number, revision = 0): string => JSON.stringify({ ...freshProgress(), level, revision })
 
 describe('the store', () => {
+  it('keeps the active island and coins when adding voyage rewards to version six', () => {
+    const data = shelf({ [SAVE_KEY]: JSON.stringify({ version: 6, level: 12, coins: 324, done: [3], place: 2, revision: 5, treats: ['rope-coil'] }) })
+    const store = new Store(data)
+    store.save()
+    expect(new Store(data).progress).toMatchObject({ level: 12, coins: 324, done: [3], place: 2, treats: ['rope-coil'], pearls: 0, voyages: [], cottage: { walls: 0, roof: 0, flowers: false } })
+  })
   const previous = 'finnvek.patchworkIsland.save.v2'
+  it('recovers a backup when the primary is a JSON array, but cleans an object in place', () => {
+    const storage = shelf({ [SAVE_KEY]: '[]', [BACKUP_KEY]: text(12) })
+    expect(new Store(storage).progress.level).toBe(12)
+    storage.set(SAVE_KEY, JSON.stringify({ level: 7, revision: 3.5, coins: -1 }))
+    new Store(storage).save()
+    expect(new Store(storage).progress).toMatchObject({ level: 7, revision: 1, coins: 0 })
+  })
   it('prefers the current backup over pre-rename progress when the primary is missing', () => {
     const storage = shelf({ [BACKUP_KEY]: text(18, 12), [previous]: text(15, 7) })
     expect(new Store(storage).progress.level).toBe(18)
@@ -69,6 +82,25 @@ describe('the store', () => {
     store.save()
     expect([store.notice, storage.data.get(SAVE_KEY)]).toEqual(['future', future])
   })
+  it.each([null, '{broken'])('protects a newer backup when the primary is %s', (primary) => {
+    const future = JSON.stringify({ version: 99, level: 500 })
+    const storage = shelf({ [BACKUP_KEY]: future, [previous]: text(7) })
+    if (primary !== null) storage.set(SAVE_KEY, primary)
+    const store = new Store(storage)
+    for (let i = 0; i < 10; i++) store.save()
+    store.reset()
+    expect(store.notice).toBe('future')
+    expect(storage.get(SAVE_KEY)).toBe(primary)
+    expect(storage.get(BACKUP_KEY)).toBe(future)
+  })
+  it('does not replace a newer backup added after loading', () => {
+    const storage = shelf({ [SAVE_KEY]: text(5, 9) })
+    const store = new Store(storage)
+    const future = JSON.stringify({ version: 99, level: 500 })
+    storage.set(BACKUP_KEY, future)
+    store.save()
+    expect(storage.get(BACKUP_KEY)).toBe(future)
+  })
   it('protects a newer save format that appeared while this window was open', () => {
     const storage = shelf({ [SAVE_KEY]: text(3, 10) })
     const store = new Store(storage)
@@ -88,7 +120,39 @@ describe('the store', () => {
     store.save()
     expect(new Store(storage).progress).toMatchObject({ coins: 88, revision: 11 })
   })
-  it('stops when another window has gone further', () => {
+  it('recovers a pending move only once if the page closed before its lock was granted', () => {
+    const storage = shelf({ [SAVE_KEY]: text(3, 10) })
+    const closing = new Store(storage)
+    closing.progress.coins = 88
+    closing.leavePending()
+    expect(storage.get(SAVE_KEY)).toBe(text(3, 10))
+    const next = new Store(storage)
+    next.recoverPending()
+    next.recoverPending()
+    expect(new Store(storage).progress).toMatchObject({ coins: 88, revision: 11 })
+  })
+  it('keeps the locked write when another window closes during that write', () => {
+    const storage = shelf({ [SAVE_KEY]: text(3, 10) })
+    const closing = new Store(storage)
+    const winner = new Store(storage)
+    closing.progress.coins = 88
+    closing.leavePending()
+    winner.progress.settings.muted = true
+    winner.save()
+    new Store(storage).recoverPending()
+    expect(new Store(storage).progress).toMatchObject({ coins: 0, revision: 11, settings: { muted: true } })
+  })
+  it('does not replace a pending save from a newer version', () => {
+    const key = `${SAVE_KEY}.pending`
+    const future = JSON.stringify({ version: 99, revision: 0 })
+    const storage = shelf({ [SAVE_KEY]: text(7), [key]: future })
+    const game = new Store(storage)
+    game.recoverPending()
+    game.leavePending()
+    expect(game.progress.level).toBe(7)
+    expect(storage.get(key)).toBe(future)
+  })
+  it('stops when another window has saved first', () => {
     const storage = shelf({ [SAVE_KEY]: text(3) })
     const [one, two] = [new Store(storage), new Store(storage)]
     let told = 0

@@ -4,6 +4,50 @@ import { almostLost, almostWon, at, endWith, enter, expect, open, playLevel, pre
 
 const SIZES = [[320, 568], [360, 640], [390, 844], [412, 915], [667, 375], [800, 450], [821, 462], [907, 510], [1077, 606], [1080, 607], [1216, 684], [1280, 720], [1366, 768], [1536, 864], [1920, 1080], [768, 1024], [1024, 768]] as const
 const nearly = almostLost(12)
+
+test('the next place stays reachable when an opened chapter present rotates', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { progress, last } = almostWon(10, { wish: { who: 'pip', find: 'birdhouse', sets: 4, made: 2, story: true } })
+  progress.settings.largeText = true
+  await open(page, './', progress)
+  await endWith(last, (p) => press(p, 'Open the present'))(page)
+  const next = page.locator('.place-choice').first()
+  await expect(next).toBeFocused()
+  await page.setViewportSize({ width: 667, height: 375 })
+  await expect(next).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 568, height: 320 })
+  await expect(next).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Choose a place for level 11')).toBeInViewport({ ratio: 1 })
+  await press(page, 'Sail to Wild Rose Rock')
+  await page.setViewportSize({ width: 320, height: 568 })
+  for (const name of ['Bottle', 'Map', 'Pearl']) {
+    const target = page.locator('.hidden-find[aria-current="step"]')
+    await expect(target).toHaveAccessibleName(name)
+    await target.click()
+  }
+  await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 })
+  await press(page, 'Done')
+  await expect(page.getByRole('button', { name: 'Read postcard' })).toBeVisible()
+  await next.click()
+  await ready(page)
+})
+
+test('large text leaves room for a late pile on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const progress = at(70, { coins: 1234567 })
+  progress.settings.largeText = true
+  await open(page, './', progress)
+  await enter(page)
+  await page.evaluate(() => document.fonts.ready)
+  expect(await inspect(page)).toEqual([])
+  await page.setViewportSize({ width: 568, height: 320 })
+  await expect.poll(() => inspect(page)).toEqual([])
+  await expect(page.locator('.tray-shelf')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.level > .wish-chip')).toBeInViewport({ ratio: 1 })
+})
+
 const JARS = { who: 'nadia', find: 'jar', sets: 4, made: 0, story: true }
 /** The fullest cards: a wish is granted, a present brings an animal, and the next one asks. */
 const plain = almostWon(9, { wish: { ...JARS, made: 4 } }), full = almostWon(20, { wish: JARS, coins: 12345 })

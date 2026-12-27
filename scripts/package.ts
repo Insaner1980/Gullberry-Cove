@@ -1,7 +1,7 @@
-/** Builds both release profiles, adds the licence notices and writes one ZIP per profile. */
-import { execFileSync } from 'node:child_process'
+/** Standalone and Basic share a build. Keep both delivery names and output folders. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync, type Zippable } from 'fflate'
+import { build } from 'vite'
 import { filesIn } from './files.ts'
 
 export const RELEASES = [
@@ -17,14 +17,16 @@ const notice = (): string => {
 
 if (import.meta.main) {
   mkdirSync('release', { recursive: true })
-  for (const { profile, zip } of RELEASES) {
-    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mode', profile, '--logLevel', 'warn'], { stdio: 'inherit' })
-    const folder = `dist/${profile}`
-    writeFileSync(`${folder}/THIRD-PARTY-NOTICES.txt`, notice())
-    const entries: Zippable = {}
-    // Pictures and fonts are compressed already, so they are only stored.
-    for (const file of filesIn(folder)) entries[file] = [readFileSync(`${folder}/${file}`), { level: /\.(webp|png|woff2)$/.test(file) ? 0 : 9, mtime: new Date(2026, 0, 1) }]
-    const bytes = zipSync(entries)
+  const output = RELEASES.map(({ profile }) => ({ dir: `dist/${profile}` }))
+  await build({ mode: 'standalone', logLevel: 'warn', build: { rolldownOptions: { output } } })
+  const licences = notice()
+  for (const { dir } of output) writeFileSync(`${dir}/THIRD-PARTY-NOTICES.txt`, licences)
+  const folder = output[0]!.dir
+  const entries: Zippable = {}
+  // Pictures and fonts are compressed already, so they are only stored.
+  for (const file of filesIn(folder)) entries[file] = [readFileSync(`${folder}/${file}`), { level: /\.(webp|png|woff2)$/.test(file) ? 0 : 9, mtime: new Date(2026, 0, 1) }]
+  const bytes = zipSync(entries)
+  for (const { zip } of RELEASES) {
     writeFileSync(zip, bytes)
     console.log(`${zip}: ${Object.keys(entries).length} files, ${(bytes.length / 1e6).toFixed(2)} MB`)
   }

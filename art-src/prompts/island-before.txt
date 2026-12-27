@@ -15,6 +15,6 @@ Changes:
 - Beach hut: leaning, faded, a missing door. Sauna: cold chimney, no smoke, hole in roof, moss.
 - Windmill: torn sails, two sail arms broken to bare lattice stubs. Lookout: broken railing, no roof, no telescope.
 - Lighthouse: DARK unlit lantern room with broken glass, dirty stained peeling walls.
-- Vegetation: no flowers at all, dry ochre and grey-olive grass, bare shrubs, brambles, overgrown faint paths, some dead trees, but keep one lush green flowering patch around the birches in the middle of the island.
+- Vegetation: keep one lush green flowering patch around the birches in the middle of the island. Elsewhere show no flowers, dry ochre and grey-olive grass, bare shrubs, brambles, overgrown faint paths and some dead trees.
 - Overcast soft cool daylight, muted greyed colours, sea a little greyer.
 Constraints: no text, no people, no animals, no interface, no border. Still beautiful and calm, melancholic, not scary.

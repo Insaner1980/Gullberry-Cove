@@ -1,6 +1,8 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
 import { enter, open } from '../../scripts/player.ts'
-import type { Progress } from '../../src/save/progress.ts'
+import { FINDS } from '../../src/puzzle/levels.ts'
+import type { Game, Progress } from '../../src/save/progress.ts'
 export { almostLost, ALMOST_NEW, almostWon, at, endWith, enter, goOn, islandPoint, loaded, open, playLevel, ready, saved, tapIsland, tapTile, toNext } from '../../scripts/player.ts'
 
 /** Every test also fails on console errors, failed files and any request that leaves the game. */
@@ -9,6 +11,16 @@ export const test = base.extend<{ allowed: string; breaks: boolean; quiet: void 
   allowed: ['', { option: true }],
   /** The test breaks the connection, so files that fail are expected. */
   breaks: [false, { option: true }],
+  page: async ({ page }, use, info) => {
+    if (process.env.COVE_COVERAGE !== '1') return use(page)
+    await page.coverage.startJSCoverage({ resetOnNavigation: false })
+    await use(page)
+    const scripts = await page.coverage.stopJSCoverage()
+    const profile = info.project.name.endsWith('-portal') ? 'crazygames-full' : 'standalone'
+    const bundles = scripts.filter(({ url }) => url.includes('/assets/') && url.endsWith('.js'))
+      .map(({ url, scriptId, functions }) => ({ url: 'dist/' + profile + '/assets/' + new URL(url).pathname.split('/').at(-1), scriptId, functions }))
+    writeFileSync(info.outputPath('coverage.json'), JSON.stringify(bundles))
+  },
   quiet: [async ({ context, baseURL, allowed, breaks }, use) => {
     const problems: string[] = []
     context.on('page', (page) => watchPage(page, problems, baseURL!, allowed, breaks))
@@ -27,6 +39,17 @@ export function watchPage(page: Page, problems: string[], baseURL: string, allow
     const error = r.failure()?.errorText
     if (!breaks && error !== 'net::ERR_ABORTED') problems.push(`${error} ${r.url()}`)
   })
+}
+
+/** Wait for the whole queue, including retries, before reloading or going offline. */
+export async function stocked(page: Page): Promise<void> {
+  await page.waitForFunction(() => performance.getEntriesByName('pictures-ready').length > 0)
+}
+
+export function fiveSets(level: number): Game {
+  const tiles = Array.from({ length: 15 }, (_, id) => ({ id, kind: FINDS[Math.floor(id / 3)]!, x: (id % 5) * 2, y: Math.floor(id / 5) * 2, z: 0 }))
+  return { level, sets: 5, landed: 0, earned: 0, helped: false, rescues: 0,
+    pile: { tiles, lying: tiles.map((t) => t.id), taken: [], shelf: [], gull: 0, tide: 0 } }
 }
 
 /** Names of the finds and pictures on the screen that have nothing to show. */

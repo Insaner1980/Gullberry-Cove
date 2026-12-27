@@ -7,8 +7,10 @@ export type KeyValueStore = {
 
 export type RewardOutcome = 'granted' | 'declined'
 
+export type ChooseSave = (connected: boolean) => Promise<'local' | 'portal'>
+
 export type Platform = {
-  init(): Promise<void>
+  init(choose: ChooseSave): Promise<void>
   store: KeyValueStore
   /** The player can play a level. Repeated calls are ignored. */
   gameplayStart(): void

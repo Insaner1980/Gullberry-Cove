@@ -18,6 +18,12 @@ for (const { profile, zip } of RELEASES) {
   const archive = readFileSync(zip)
   const files = unzipSync(archive)
   const names = Object.keys(files)
+  // Our packages contain only relative file names with forward slashes.
+  for (const name of names) {
+    if (/[\\:]/.test(name) || name.split('/').some((part) => !part || part === '.' || part === '..')) {
+      throw new Error(`Invalid archive path in ${profile}`)
+    }
+  }
   const fail = (text: string): void => { problems.push(`${profile}: ${text}`) }
   const text = (pattern: RegExp): string => names.filter((n) => pattern.test(n)).map((n) => new TextDecoder().decode(files[n])).join('\n')
   const total = names.reduce((sum, n) => sum + files[n]!.length, 0)
@@ -47,12 +53,15 @@ for (const { profile, zip } of RELEASES) {
     page.on('response', (r) => { if (r.status() >= 400) fail(`${r.status()} ${r.url()}`) })
     page.on('request', (r) => { if (r.url().startsWith('http') && !r.url().includes(`:${port}/portal/game-files/v1/`)) fail(`request to ${r.url()}`) })
     await page.addInitScript(() => {
+      performance.setResourceTimingBufferSize(500)
       new MutationObserver((_, watch) => { if (document.querySelector('.board[aria-busy="false"]')) { performance.mark('playable'); watch.disconnect() } }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-busy'] })
     })
     const begin = performance.now()
     await open(page, `http://127.0.0.1:${port}/portal/game-files/v1/index.html`)
     await ready(page)
     const canPlay = Math.round(performance.now() - begin)
+    // Resource timings are available only after downloads finish.
+    await page.waitForLoadState('networkidle')
     // The rest of the pictures come in the background once the player can play. They do not count.
     const start = await page.evaluate(() => {
       const playable = performance.getEntriesByName('playable')[0]!.startTime
