@@ -86,6 +86,7 @@
   position: absolute; inset: 1.5%; display: grid; place-items: center; border-radius: 17%;
   /* The shade inside the edges is made of gradients. A blurred inner shadow looks the same, but froze a slow phone for almost a second when a level began. */
   --paper: radial-gradient(ellipse at 37% 22%, #fffffc 15%, #fff8e9 59%, #f6e2bd 81%, #d7ad7d);
+
   background: linear-gradient(147deg, #fff8, transparent 30%, #fff0 72%, #d2873c24), var(--paper);
   box-shadow: inset 0 2px 0 1px #fffef9, inset 0 -3px 0 1px #e6bf8c, inset 0 0 0 2px #f7debd,
     0 calc(var(--thick) * .43) 0 #e7c698, 0 calc(var(--thick) * .64) 0 #8e6945, 0 var(--thick) 0 #b8834d,

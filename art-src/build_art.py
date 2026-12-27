@@ -36,7 +36,7 @@ MACHINES = 'belt rack pump woodbench sewing tricycle repairbench press crate-clo
 # Machines of the first game that now stand on the island as decorations.
 USED_MACHINES = 'crate-open pump timber tricycle woodbench rack sewing repairbench'.split()
 UI = 'sign-teal sign-cream sign-yellow crate-repair crate-reuse crate-recycle button-round journal tray leaf tag slider'
-USED_UI = 'sign-teal sign-cream sign-yellow button-round leaf'.split()
+USED_UI = ['sign-teal', 'sign-cream', 'sign-yellow', 'button-round', 'leaf']
 
 
 def cells(sheet, cols, rows):

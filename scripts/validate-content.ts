@@ -64,7 +64,8 @@ for (const { find, at: [x, y], ask, thanks } of stories) {
 check(new Set(stories.map((s) => s.find)).size === stories.length, 'Two stories ask for the same find')
 
 const sources = readFileSync(new URL('../docs/learning-sources.md', import.meta.url), 'utf8')
-for (const id of [...FINDS, ...WILDLIFE.map((w) => w.id)]) check(new RegExp(String.raw`\b${id}\b`).test(sources), `${id}: its fact has no source`)
+const sourceIds = new Set(Array.from(sources.matchAll(/^\| ([\w-]+) \|/gm), (row) => row[1]))
+for (const id of [...FINDS, ...WILDLIFE.map((w) => w.id)]) check(sourceIds.has(id), `${id}: its fact has no source`)
 
 // The favicon and CSS pictures are referenced directly, outside the game's asset lists.
 const folder = fileURLToPath(new URL('../src', import.meta.url))

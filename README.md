@@ -89,13 +89,17 @@ Keyboard: Tab to move, Enter to choose, Escape to close a panel, arrow keys to m
 
 Each build empties its own folder in `dist` first, so a clean build needs no extra step. `npm run package` must come before `npm run verify:release`.
 
+### Local Web-check commands
+
+The PowerShell 7 commands on Windows use the shared runner installed at `C:\Dev\Web-check`. Its `Invoke-WebCheck.ps1` loads `tools/web-check.config.psd1` and passes the shared axe-core path to `a11y`. The `lc` command combines the shared ESLint rules with the project's rules. The `sonar` command delegates to the same installation. Other environments can run `npm run lint` with the root ESLint configuration after `npm ci`.
+
 ## Hosting
 
 Upload the contents of a ZIP file to any static web host, in any folder. All addresses in the build are relative, so it also works below a path such as `/games/island/`. The server only has to send `.js` files as JavaScript, which every normal host does.
 
 ## Island logbook
 
-The gold trophy labelled Daily opens the logbook on the island. Records keeps the ten highest level payouts from matching sets, streaks, combos and collection totals. Awards can be collected once for coins or movable miniatures. Existing levels, animals and voyages count towards awards. Earlier scores and streaks that were never saved start at zero.
+The gold trophy labelled Daily opens the logbook on the island. Records shows the ten largest payouts from matching sets in a level, along with streaks, combos and collection totals. Awards can be collected once for coins or movable miniatures. Existing levels, animals and voyages count towards awards. Earlier scores and streaks that were never saved start at zero.
 
 The daily challenge has a separate board and save for the current UTC date. Everyone plays the same deal without helpers, rescues or adaptive difficulty. Each set earns 10 points per empty shelf space after the match. The first win each day gives 50 coins. Unlimited free replays can improve that day's personal best. Both score lists are part of the island save. Standalone and Basic keep them in the browser. Full includes them in the portal save when available. There is no public leaderboard.
 

@@ -2,12 +2,13 @@ diff --git a/dist/cli.mjs b/dist/cli.mjs
 index 7550271..7879a50 100644
 --- a/dist/cli.mjs
 +++ b/dist/cli.mjs
-@@ -69027,6 +69027,17 @@ function resolveCodexPaths() {
+@@ -69027,6 +69027,18 @@ function resolveCodexPaths() {
    }
  }
  var CODEX_ENV_ALLOWLIST = /* @__PURE__ */ new Set([
 +  ...(process.platform === "win32" ? [
 +    "SYSTEMROOT",
++    "SYSTEMDRIVE",
 +    "WINDIR",
 +    "COMSPEC",
 +    "PATHEXT",
@@ -20,7 +21,7 @@ index 7550271..7879a50 100644
    // Shell + locale
    "PATH",
    "HOME",
-@@ -69067,7 +69078,7 @@ function buildCodexEnv(extras) {
+@@ -69067,7 +69079,7 @@ function buildCodexEnv(extras) {
    const env3 = {};
    for (const [k2, v2] of Object.entries(process.env)) {
      if (typeof v2 !== "string") continue;
@@ -29,11 +30,11 @@ index 7550271..7879a50 100644
        env3[k2] = v2;
      }
    }
-@@ -69112,6 +69123,7 @@ function buildCodexInvocation(requestedCyberAccessProgram) {
+@@ -69112,6 +69124,7 @@ function buildCodexInvocation(requestedCyberAccessProgram) {
      if (!process.env.RUST_LOG) extras.RUST_LOG = "info";
    }
    const pluginLockdown = {
-+    ...(process.platform === "win32" ? { windows: { sandbox: "mxc" } } : {}),
      features: {
++      ...(process.platform === "win32" ? { prefer_mxc: true } : {}),
        plugins: false,
        remote_plugin: false

@@ -89,6 +89,15 @@ async function tapWorst(page: Page): Promise<void> {
   await settleTiles(page)
 }
 
+test('matching with the last shelf space announces one coin', async ({ page }) => {
+  const progress = at(5, { game: fiveSets(5) })
+  progress.settings.reduceMotion = 'off'
+  await openLevel(page, progress)
+  for (const id of [0, 1, 3, 6, 9, 12, 2]) await tapTile(page, id)
+  await expect(page.locator('[aria-live="polite"].unseen')).toHaveText('Just in time! 1 coin.')
+  expect((await saved(page)).coins).toBe(progress.coins + 1)
+})
+
 test('a full shelf offers one free rescue, then costs coins or a new try', async ({ page }) => {
   const { progress, last } = almostLost(9, { coins: 0 })
   progress.records.streak = progress.records.bestStreak = 3
@@ -417,7 +426,7 @@ test('the chart unlocks by wins and a voyage gives its treasures only once', asy
   await press(page, /Wild Rose Rock/)
   await press(page, /^Map$/)
   await expect(page.getByRole('dialog', { name: 'Wild Rose Rock' })).toContainText('0 of 3')
-  for (const name of ['Bottle', 'Map', 'Pearl']) await press(page, new RegExp('^' + name + '$'))
+  for (const name of ['Bottle', 'Map', 'Pearl']) await page.getByRole('button', { name, exact: true }).click()
   await expect(page.getByText('Otter family at home')).toBeVisible()
   await expect(page.getByText(ISLES[0].note)).toBeVisible()
   expect(await saved(page)).toMatchObject({ voyages: ['rose'], treats: ['rose-arch'], level: 11 })

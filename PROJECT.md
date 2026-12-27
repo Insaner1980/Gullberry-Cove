@@ -18,7 +18,7 @@ The game is single-player, in English, and runs in the browser in portrait or la
 
 ## How to use this document
 
-| If you want to… | Start here |
+| Task | Start here |
 | --- | --- |
 | Play, develop or recover a seemingly missing island | [Running the game](#running-the-game) and [Saving and recovery](#saving-and-recovery) |
 | Understand the player experience | [Player journey](#player-journey), [Island Guide](#island-guide), [Puzzle rules](#puzzle-rules) and [Rewards and spending](#rewards-and-spending) |
@@ -190,15 +190,15 @@ The trophy labelled **Daily** opens the [Island logbook](src/ui/logbook.ts) on t
 
 1. **Choose the date.** [challengeDay](src/save/records.ts) takes the later of today’s UTC date and the stored challenge date. Moving the clock back preserves the later board, best score and prize status. Entering a newer date clears the previous attempt and daily best. The game checks the date on entry, so it can finish an already open board across midnight.
 2. **Deal or resume.** [Maker.daily](src/puzzle/maker.ts) uses level 9, `ease = 0` and the date as an integer `YYYYMMDD` in `deals`. The 54 tiles form 18 sets across layers of 20, 16, 12 and 6. The ring plan calls for eight parcels. Compass tiles replace the one gift set. Players with the same date and generator get the same deal, independent of island level, wishes and previous losses.
-3. **Score space.** Each set earns `10 × (7 − tiles still on the shelf)` points after removal. Leaving three tiles earns 40 points. Emptying the shelf earns 70. There is no speed bonus. Daily play has no helpers, rescue, wish fulfilment, mending, pearl collection or ordinary level advancement.
+3. **Score space.** Each set earns `10 × (7 − tiles still on the shelf)` points after removal. Leaving three tiles earns 40 points. Emptying the shelf earns 70. There is no speed bonus. Daily play offers no helpers, rescues, wish fulfilment, mending or pearls. It leaves the island level unchanged.
 4. **Leave or lose.** A partial attempt keeps the pile and points in `daily.game`. **Continue challenge** restores it. A fresh untouched board or a full shelf leaves no daily snapshot. A full shelf offers **Try again** and **To my island**. Retrying is free and leaves the island streaks and adaptive difficulty alone.
-5. **Win or replay.** The first win for the stored date pays 50 coins and increments `dailyWins`. A higher score replaces that date’s previous entry. The ten highest scoring dates survive in descending order. **Beat my score** or **Play again** reuses the date’s deal. After a date change the result can offer **Play today’s board**.
+5. **Win or replay.** The first win for the stored date pays 50 coins and increments `dailyWins`. A higher score replaces that date’s previous entry. The list keeps the ten highest-scoring dates in descending order. **Beat my score** or **Play again** reuses the date’s deal. After a date change the result can offer **Play today’s board**.
 
 ### Records and awards
 
 **Records** shows the highest level reached, current and longest win streaks, unassisted wins, best unassisted streak, highest level score, longest combo, treasures, animals, daily wins and ten best completed level scores. **Daily** holds the ten best days. A new level score gets a “New best!” label only when it beats an existing record.
 
-An ordinary win adds one to the current streak. An assisted win resets the unassisted streak, while an unassisted win extends it. Choosing a fresh attempt after an ordinary loss clears both current streaks. Best streaks persist. Treasures count pearl chests, beach pickups and completed voyages. Animal progress combines the 20 level arrivals and the three voyage families.
+An ordinary win adds one to the current streak. An assisted win resets the unassisted streak, while an unassisted win extends it. Choosing a fresh attempt after an ordinary loss clears both current streaks. Best streaks persist. Treasures count pearl chests, beach pickups and completed voyages. Animal progress counts 20 animals that return as levels are completed and three families that arrive after voyages.
 
 **Awards** puts ready entries first. **Collect** checks the goal again, grants the prize and records its ID. Miniatures appear on the island immediately and can be moved through Shop. Existing levels and voyages count when loading older saves. Scores and streaks that the old save never recorded start at zero.
 
@@ -260,7 +260,7 @@ The first two wins restore the Boathouse and Sauna beach. For level 3 onward, [p
 | Resident or mended object | After the relevant story | A resident recalls the latest thanks. A returned object tells its story. Rosa’s restored radio changes the [music](#sound-model). |
 | Beach pickup | Once per current level from level 2 | A bottle on multiples of three, otherwise a shell. Both grant five coins and count as a treasure. The bottle also offers **Open map**. Reloading or retrying the same level cannot grant it twice. |
 | Trading boat | Levels 4–5, 11–12, 18–19 and every seven levels thereafter | Tap to open Shop. The sailcloth hammock is offered first for 160 coins until owned. The boat still visits after purchase. |
-| Passing whale | Levels divisible by nine | A splash and a short message. The whale is a visitor outside the 23-animal collection. |
+| Passing whale | Levels divisible by nine | A splash and a brief message. The whale is a visitor outside the 23-animal collection. |
 | Cottage colours | Shop after restoring Red cottage in the first chapter, then throughout later chapters | Pick Red, Sea blue or Honey walls, Clay, Slate or Pine roof and Plain or Roses window boxes. The 18 combinations cost nothing. Each choice saves immediately. |
 | Owned decoration | After purchase or collection | Tap **Move** or choose the item in Shop. The custom position survives changes of season. |
 
@@ -280,7 +280,7 @@ The third correct pick records the trip and its gift together. The animal then a
 
 **Season postcards** appear for completed looks in first-completion order. Summer first appears after win 10. Summer’s return after win 70 does not create a duplicate. All nine distinct season views are available after win 100. Grey days remains the comparison image.
 
-**My island photo** uses the current blend of restored and unrestored land. A named season postcard uses a complete landscape in that look, populated from the current island. The game renders both off screen at 1672 × 941 without moving the live camera. The Before/Now slider clips only the preview. Tapping the image hides or restores controls. **Save photo** downloads the whole JPEG at quality 0.94 as `Gullberry-Cove-my-island.jpg` or `Gullberry-Cove-<look>.jpg`. If the grey painting cannot be fetched, the finished photo can still be available without the comparison.
+**My island photo** uses the current blend of restored and unrestored land. A named season postcard uses a complete landscape in that look, populated from the current island. The game renders both offscreen at 1672 × 941 without moving the live camera. The Before/Now slider clips only the preview. Tapping the image hides or restores controls. **Save photo** downloads the whole JPEG at quality 0.94 as `Gullberry-Cove-my-island.jpg` or `Gullberry-Cove-<look>.jpg`. If the grey painting cannot be fetched, the finished photo can still be available without the comparison.
 
 ## Islanders and wishes
 
@@ -416,7 +416,7 @@ A clean win lowers `ease` by 0.04. An assisted win lowers it by 0.02. Choosing a
 
 The first nine tile totals are 9, 18, 27, 33, 39, 45, 48, 51 and 54. After that the baseline is `57 + 48 × (1 - exp(-(n - 10) / 45))`. Add six tiles for Hard or twelve for Very hard, subtract twelve on relief levels, then round to a multiple of three. The board grows from 3 × 3 to 4 × 3, then 5 × 4 and finally 6 × 5 from level 5. Further growth comes through overlapping layers.
 
-[planFor](src/puzzle/levels.ts) produced this sample at `ease = 0`. Kinds are planned ordinary kinds, excluding gifts. The last column shows the target before any simulation. A particular generated pile can be easier or harder.
+[`planFor`](src/puzzle/levels.ts) produced this sample at `ease = 0`. Kinds are planned ordinary kinds, excluding gifts. The last column shows the target before any simulation. A particular generated pile can be easier or harder.
 
 | Level | Mood | Tiles | Layers | Kinds | Gift sets | Shape | Target |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -468,7 +468,7 @@ Each mechanic appears at its own debut. At levels 36, 50 and 65 the new advanced
 4. A finalist with a win rate of at least 6% and within five percentage points of the target can end the search early. Otherwise the search keeps the closest qualifying result, continuing past the first two groups if necessary to find one. If none qualify it falls back to the highest quick rate. The 6% filter is therefore a selection rule. It cannot guarantee a solution.
 5. [withWanted](src/puzzle/levels.ts) favours a high-count ordinary kind for the wish. It preserves fresh finds and relabels any conflicting look-alikes when possible. It leaves the deal alone if it cannot substitute safely. The geometry, obstacle positions and groups of matching IDs must remain equivalent.
 
-The [simulated player](src/puzzle/bot.ts) studies overlaps and kinds once per deal. It considers visible portions, paths to make triples, shelf space, held tiles, high water, ice and keys. It adds noise to estimates and can choose the second plan with probability 0.1. It plays without helpers or rescues. [Balance measurements](docs/balance.md) describe this model. They do not measure how many human players win.
+The [simulated player](src/puzzle/bot.ts) studies overlaps and kinds once per deal. It considers visible portions, paths to make triples, shelf space, held tiles, high water, ice and keys. The estimates include noise, and the player has a 10% chance of choosing the second plan. It plays without helpers or rescues. [Balance measurements](docs/balance.md) describe this model. They do not measure how many human players win.
 
 ### Workers and cache
 

@@ -157,6 +157,23 @@ for (const [what, breakIt] of [
   })
 }
 
+test('the windmill hub is darker on a night postcard than on a summer postcard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, './', at(61))
+  await press(page, 'Sea chart')
+  const hub = async (season: string) => {
+    await press(page, season)
+    const photo = page.locator('.print canvas').first()
+    await expect(photo).toBeVisible()
+    // Sample the opaque centre of the sails, independent of their rotation.
+    const red = await photo.evaluate((canvas: HTMLCanvasElement) => canvas.getContext('2d')!.getImageData(817, 95, 1, 1).data[0]!)
+    await page.keyboard.press('Escape')
+    return red
+  }
+  const summer = await hub('Summer')
+  expect(await hub('Midsummer night')).toBeLessThan(summer)
+})
+
 test('island prints compare the whole painting on a phone and leave progress intact', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

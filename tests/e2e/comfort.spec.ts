@@ -290,6 +290,16 @@ test('a slow connection shows the loading text and then the game', async ({ page
   await ready(page)
 })
 
+test('the map and shop show their sprites while the neighbour sheet is pending', async ({ page }) => {
+  await page.route('**/art/neighbours.webp', () => { /* Keep this sheet pending until teardown. */ })
+  await open(page)
+  await ready(page)
+  await press(page, 'To the island')
+  await expect(page.locator('.chart-button .sprite')).toHaveCSS('background-image', /blob:/)
+  await press(page, /^Shop/)
+  await expect(page.getByRole('button', { name: /^Rope coil/ }).locator('.sprite')).toHaveCSS('background-image', /blob:/)
+})
+
 test('the map and the guide reuse the island pictures without another download', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => { if (/\/(neighbours|voyage|island-sprites)\.webp$/.test(r.url())) requests.push(r.url().split('/').pop()!) })

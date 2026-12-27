@@ -1,6 +1,6 @@
 /** Small local file server without dependencies. Usage: node scripts/serve.ts <folder> [port] [/nested/path] [--wifi] [--open]
  * With --wifi phones in the same network can open the game too. With --open the game opens in the browser. */
-import { exec } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { networkInterfaces } from 'node:os'
@@ -39,7 +39,10 @@ if (import.meta.main) {
   const prefix = path.endsWith('/') ? path : `${path}/`
   // Progress belongs to the address, so it is always this one.
   const address = `http://localhost:${port}${prefix}`
-  const show = (): Promise<void> => new Promise((done) => { if (open) exec(`start "" "${address}"`, () => done()); else done() })
+  const show = (): Promise<void> => new Promise((done) => {
+    if (open) execFile('explorer.exe', [address], { windowsHide: true }, () => done())
+    else done()
+  })
   try { await serveFolder(folder, Number(port), prefix, wifi ? '0.0.0.0' : undefined) } catch (error) {
     if (!open || (error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
     const page = await fetch(address, { redirect: 'error', signal: AbortSignal.timeout(2000) }).catch(() => undefined)

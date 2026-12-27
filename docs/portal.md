@@ -16,7 +16,7 @@ Standalone and Basic share one build and identical ZIP contents. Each has its ow
 
 Requirements read from docs.crazygames.com on 2026-12-22. Check them again on the day you submit.
 
-Local measurements below are from the 27 December 2026 release check in Edge. For current values, run `npm run package` followed by `npm run verify:release` and read `reports/release.json`.
+The figures below come from testing both release packages in Edge on 27 December 2026. For current values, run `npm run package` followed by `npm run verify:release` and read `reports/release.json`.
 
 | Requirement | This build |
 | --- | --- |

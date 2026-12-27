@@ -163,16 +163,19 @@ export class Scene {
   }
   async loadSprites(): Promise<void> {
     if (this.sprites) return
-    const sheets = await collect([ATLAS_URL, VOYAGE_URL, NEIGHBOURS_URL].map(loadUnpacked), (image) => image.close())
+    // Let dialogs use each cached sheet as soon as it is ready, even if another one stalls.
+    const sheet = async (url: string, property: string): Promise<ImageBitmap> => {
+      const image = await loadUnpacked(url)
+      document.documentElement.style.setProperty(property, `url("${heldUrl(url)}")`)
+      return image
+    }
+    const sheets = await collect([
+      sheet(ATLAS_URL, '--atlas'), sheet(VOYAGE_URL, '--voyage'), sheet(NEIGHBOURS_URL, '--neighbours'),
+    ], (image) => image.close())
     if (this.sprites) { sheets.forEach((image) => image.close()); return }
     this.sprites = sheets[0]!
     this.voyage = sheets[1]!
     this.neighbours = sheets[2]!
-    // Dialogs and the island use the same in-memory pictures.
-    const style = document.documentElement.style
-    style.setProperty('--atlas', `url("${heldUrl(ATLAS_URL)}")`)
-    style.setProperty('--voyage', `url("${heldUrl(VOYAGE_URL)}")`)
-    style.setProperty('--neighbours', `url("${heldUrl(NEIGHBOURS_URL)}")`)
     if (this.calm()) this.dirty = true
   }
 
@@ -479,14 +482,16 @@ export class Scene {
       await paint(this.looks.base)
       pen.globalCompositeOperation = 'source-over'
     }
-    if (this.sails && (season || !this.isGrey([SAILS.x, SAILS.y]))) {
+    const now = performance.now()
+    const hub = shareOf([SAILS.x, SAILS.y])
+    const look = season ?? this.lookAtSpot(hub.x, hub.y, now)
+    if (this.sails && look !== 'grey') {
       pen.save()
       pen.translate(SAILS.x, SAILS.y)
       pen.rotate(this.turning.angle)
-      pen.drawImage(this.sails, -SAILS.size / 2, -SAILS.size / 2, SAILS.size, SAILS.size)
+      pen.drawImage(isDark(look) ? this.darkened(this.sails) : this.sails, -SAILS.size / 2, -SAILS.size / 2, SAILS.size, SAILS.size)
       pen.restore()
     }
-    const now = performance.now()
     const print = season ?? true
     this.drawCelebration(pen, now, print)
     for (const [i, resident] of this.residents.entries()) {

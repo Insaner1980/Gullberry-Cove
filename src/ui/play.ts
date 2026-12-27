@@ -520,7 +520,7 @@ export function createPlay({ root, scene, sound, platform, calm, progress, save,
     else if (gold) reward = 'Golden find!'
     else if (escape) reward = 'Just in time!'
     if (!reward) return false
-    announce(`${reward} ${times} coins.`)
+    announce(`${reward} ${plural(times, 'coin')}.`)
     const centre = middleOf(shelf)
     if (calm()) {
       const topic = treasure ? 'pearls' : 'shelf'

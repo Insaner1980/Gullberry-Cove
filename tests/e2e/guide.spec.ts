@@ -167,6 +167,23 @@ test('a practice key opens the example without revealing the covered key or chan
   await expect(page.locator('.tile[data-wrap="lock"]').first()).toBeVisible()
 })
 
+test('leaving a board clears its tip and switching tips off keeps Ask Skipper', async ({ page }) => {
+  await openLevel(page, at(8))
+  const notice = page.locator('.pip-line .notice')
+  await expect(notice).toContainText('Parcels')
+  await expect(page.locator('.to-settings')).toBeHidden()
+  await press(page, 'To the island')
+  await expect(notice).toBeEmpty()
+  await press(page, 'Settings')
+  await page.getByRole('switch', { name: /automatic tips/ }).uncheck()
+  await page.keyboard.press('Escape')
+  await enter(page)
+  await expect(notice).toBeEmpty()
+  await expect(page.locator('.pip-line .try-tip')).toBeHidden()
+  await press(page, 'Ask Skipper')
+  await expect(page.locator('.guide-page h3')).toHaveText('Parcels')
+})
+
 test('old saves keep their island, tips can be silenced and the entire guide replays independently', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
