@@ -16,7 +16,7 @@ const npm = (script: string, ...args: string[]): void => {
   if (process.platform === 'win32') {
     const cli = process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
     execFileSync(process.execPath, [cli, ...command], { stdio: 'inherit' })
-  } else execFileSync('npm', command, { stdio: 'inherit' })
+  } else execFileSync(join(dirname(process.execPath), 'npm'), command, { stdio: 'inherit' })
 }
 const unit = (...suites: string[]): void => {
   execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...suites.map((s) => 'tests/unit/' + s + '.test.ts')], { stdio: 'inherit' })

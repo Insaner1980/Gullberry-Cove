@@ -40,7 +40,8 @@ if (import.meta.main) {
   // Progress belongs to the address, so it is always this one.
   const address = `http://localhost:${port}${prefix}`
   const show = (): Promise<void> => new Promise((done) => {
-    if (open) execFile('explorer.exe', [address], { windowsHide: true }, () => done())
+    const windows = process.env.SystemRoot
+    if (open && windows) execFile(join(windows, 'explorer.exe'), [address], { windowsHide: true }, () => done())
     else done()
   })
   try { await serveFolder(folder, Number(port), prefix, wifi ? '0.0.0.0' : undefined) } catch (error) {
