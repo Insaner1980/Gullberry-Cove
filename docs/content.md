@@ -20,7 +20,7 @@ Add a line to `src/content/objects.ts`:
 
 The first text is its story, the second a fact of 8 to 18 words with a source in `docs/learning-sources.md`. It needs two pictures in `public/art/finds`, `whistle.webp` and `whistle-after.webp`, and a sound with the same id in `src/audio/foley.ts`.
 
-Finds turn up in the order of `FINDS` in `src/puzzle/levels.ts`, a new one every second level. If it looks like another find at a small size, add the pair to `LOOKALIKES`, and they never share a pile.
+Append the same id to `FINDS` in `src/puzzle/levels.ts`. After the first 14 finds, a new one appears every second level in list order. If it looks like another find at a small size, add the pair to `LOOKALIKES`, and they never share a pile.
 
 ## A new decoration or animal
 

@@ -19,11 +19,13 @@ Each level brings one part of the island back to life. Grey ruins turn into summ
 - 84 finds, each with its own sound, a small story and something good to know
 - 10 islanders with 30 small stories
 - Presents to open, and worn finds that become good as new
-- 20 animals and 48 things for your island, placed wherever you like
+- 20 island animals and three more to bring home from nearby islands
+- 55 decorations to move around on dry land, including three logbook miniatures
+- A postcard with a story to read after each island trip
 - A painted island that lives: waves, wind, smoke and lights at night
 - An island that answers: tap the windmill, the lighthouse, the houses and the animals
 - Undo, magnet and shuffle when a pile gets tricky
-- Go on from the very same tile another day. No timers, no lives
+- Go on from the very same tile another day. No level time limit and no lives to lose
 
 ## Line for special use
 

@@ -1,0 +1,16 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Gullberry Cove Sonar project ID"
+condition = "AND"
+paths = ['''^sonar-project\.properties$''']
+regexTarget = "line"
+regexes = ['''^sonar\.projectKey=Insaner1980_Gullberry-Cove\r?$''']
+
+[[allowlists]]
+description = "Local storage name for saved games"
+condition = "AND"
+paths = ['''^src/save/store\.ts$''']
+regexTarget = "secret"
+regexes = ['''^finnvek\.gullberryCove\.save\.v2$''']

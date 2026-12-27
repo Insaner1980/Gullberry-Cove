@@ -4,7 +4,7 @@ import { onLand, shareOf, WILDLIFE, type Point } from '../content/island.ts'
 import { LANDMARKS, landmarkAt, middleOf, type LandmarkDef } from '../content/landmarks.ts'
 import { OBJECTS } from '../content/objects.ts'
 import { PEOPLE } from '../content/people.ts'
-import { TREATS, type Treat } from '../content/seasons.ts'
+import { ISLES, TREATS, type Treat } from '../content/seasons.ts'
 import type { Size, Spot } from '../island/camera.ts'
 import type { Scene } from '../island/scene.ts'
 import { CHOICE_FROM, mayChoose, spotOf } from '../save/places.ts'
@@ -19,7 +19,7 @@ type Options = {
   /** Something else lies over the island. */
   busy: () => boolean
   /** The place of the next level has changed, or a thing has been moved. */
-  changed: () => void
+  shop: () => void; chart: () => void; changed: () => void; tapped: (id: string) => void
 }
 type Touch = { place: (treat: Treat) => void; hint: () => void; leave: () => void }
 
@@ -39,7 +39,7 @@ const KEYS: Readonly<Record<string, Point>> = { ArrowLeft: [-STEP, 0], ArrowRigh
 const LEARNT = 'island'
 
 /** Fingers on the island itself: it can be dragged, everyone and everything on it answers a tap, and things from the shop can be moved. */
-export function createTouch({ root, scene, sound, progress, save, calm, busy, changed }: Options): Touch {
+export function createTouch({ root, scene, sound, progress, save, calm, busy, changed, shop, chart, tapped }: Options): Touch {
   const layer = h('div', { class: 'touch-layer' })
   const guide = new Guide(layer, calm)
   root.append(layer)
@@ -57,7 +57,7 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
   const leftOf = (x: number, { width }: Size): number => Math.min(innerWidth - width - EDGE, Math.max(EDGE, x - width / 2))
   /** Whether something of this size here is on the screen and leaves all signs and buttons in sight. */
   function clear([left, top]: Point, { width, height }: Size): boolean {
-    const signs = [...root.querySelectorAll('.home-signs > *, .level-tools > *, .home-actions > *')].map((e) => e.getBoundingClientRect())
+    const signs = [...root.querySelectorAll('.home-signs > *, .level-tools > *, .home-actions > *, .chart-button, .logbook-button, .home-pip')].map((e) => e.getBoundingClientRect())
     return top >= EDGE && top + height <= innerHeight - EDGE && left >= EDGE && left + width <= innerWidth - EDGE && !signs.some((r) => r.width > 0 && r.right > left && r.left < left + width && r.bottom > top && r.top < top + height)
   }
   /** A few words above something on the screen, below it or beside the signs when there is no room. */
@@ -81,11 +81,42 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
   function answer(sprite: string): void {
     const top = scene.placeOf(sprite)!
     scene.poke(sprite)
-    const treat = TREATS.find((t) => t.id === sprite), animal = WILDLIFE.find((a) => a.id === sprite), person = PEOPLE.find((p) => p.id === sprite)
-    if (treat) { sound.cue('place'); say(top, treat.name, 'From the shop', { label: 'Move', run: () => place(treat) }); return }
+    const treat = TREATS.find((t) => t.id === sprite)
+    if (treat) {
+      sound.cue('place')
+      let source = 'From the shop'
+      if ('reward' in treat) source = treat.reward === 'voyage' ? 'Voyage reward' : 'Logbook award'
+      say(top, treat.name, source, { label: 'Move', run: () => place(treat) })
+      return
+    }
+    const animal = WILDLIFE.find((a) => a.id === sprite)
     scene.burst(top.x, top.y + 12, 10, 0.5)
     if (animal) { sound.answer(animal.id); say(top, animal.name, animal.returns); return }
+    if (sprite === 'merchant') { sound.cue('ship'); shop(); return }
+    if (sprite === 'whale') { sound.cue('splash'); say(top, 'A passing whale', 'A tail, a splash and a little wave.'); return }
+    if (sprite === 'message' || sprite === 'pearl') return beachTreasure(sprite, top)
+    const visitor = ISLES.find((i) => i.animal === sprite)
+    if (visitor) { sound.cue('chirp'); say(top, visitor.family, 'Home from ' + visitor.name + '.'); return }
+    answerStory(sprite, top)
+  }
+  function beachTreasure(sprite: string, top: Top): void {
+    if (progress.beachLevel === progress.level) return
+    progress.records.chests++
+    progress.beachLevel = progress.level
+    progress.coins += 5
+    save()
+    changed()
+    sound.cue('pearl')
+    if (sprite === 'message') say(top, 'A letter from Otto', 'Five coins and an invitation to sail!', { label: 'Open map', run: chart })
+    else say(top, 'A pearl on the beach', 'Five coins tucked inside the shell.')
+  }
+  function answerStory(sprite: string, top: Top): void {
+    const person = PEOPLE.find((p) => p.id === sprite)
     const story = person ? toldBy(person, progress.told).at(-1)! : PEOPLE.flatMap((p) => p.stories).find((s) => findUrl(s.find, '-after') === sprite)!
+    if (!person && story.find === 'radio') {
+      say(top, 'Rosa’s radio', sound.tuneRadio(progress.told['hilda'] === 3))
+      return
+    }
     sound.answer(story.find)
     if (person) say(top, person.name, story.thanks)
     else say(top, OBJECTS[story.find]!.name, OBJECTS[story.find]!.story)
@@ -98,14 +129,17 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
     if (grey) sound.cue('bench')
     else { sound.answer(landmark.sound); scene.wake(landmark) }
     const next = mayChoose(progress) && !progress.done.includes(index) && progress.place !== index
-    say(spot, name, grey ? (progress.place === index ? 'The next level brings it back to life.' : 'Nobody has been here for a long time.') : words,
+    const missing = progress.place === index ? 'The next level brings it back to life.' : 'Nobody has been here for a long time.'
+    say(spot, name, grey ? missing : words,
       next ? { label: 'Next level here', run: () => { progress.place = index; save(); sound.cue('place'); changed(); say(spot, name, 'The next level is played here.') } } : undefined)
   }
   function tap(x: number, y: number): void {
-    const sprite = scene.hit(x, y), landmark = landmarkAt(scene.toWorld(x, y))
+    const at = scene.toWorld(x, y)
+    sound.visit(...at)
+    const sprite = scene.hit(x, y), landmark = landmarkAt(at)
     quiet()
-    if (sprite) answer(sprite)
-    else if (landmark) visit(landmark, [x, y])
+    if (sprite) { tapped(sprite); answer(sprite) }
+    else if (landmark) { tapped(landmark.id); visit(landmark, [x, y]) }
     else return
     learnt()
   }
@@ -154,14 +188,17 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
 
   /** Shows once that the island answers. */
   function hint(): void {
-    if (progress.level < CHOICE_FROM || progress.seen.includes(LEARNT) || busy() || moving) return
+    if (!progress.settings.tips || progress.level < CHOICE_FROM || progress.seen.includes(LEARNT) || busy() || moving) return
     // A living house near the middle of the screen, where the words and the hand have room.
     const middles = LANDMARKS.map(({ area }) => middleOf(area)).filter((m) => !scene.isGrey(m)).map(onScreen)
     const far = ({ x, y }: Spot): number => Math.hypot(x - innerWidth / 2, y - innerHeight / 2)
-    const near = middles.sort((a, b) => far(a) - far(b)).filter(({ x, y }) => x > 0 && x < innerWidth && clear([leftOf(x, HINT), y - HINT.height], HINT))
+    const short = innerHeight < 420
+    const box = short ? { width: 220, height: 104 } : HINT
+    middles.sort((a, b) => far(a) - far(b))
+    const near = middles.filter(({ x, y }) => x > 0 && x < innerWidth && clear([leftOf(x, box), y - box.height], box))
     const at = near.find(({ x, y }) => clear([leftOf(x, HAND), y], HAND)) ?? near[0]
     if (!at) return
-    say({ x: at.x, y: at.y - 20, below: at.y }, 'Tap the island!', 'Houses, animals and people answer.')
+    say({ x: at.x, y: at.y - 20, below: at.y }, 'Tap the island!', short ? 'Try a house or animal.' : 'Houses, animals and people answer.')
     clearTimeout(timer)
     guide.tap(new DOMRect(at.x - 10, at.y - 10, 20, 20))
   }
@@ -171,16 +208,25 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
     if (finger || over(event) || event.button !== 0) return
     const from: Point = [event.clientX, event.clientY]
     let carries: Point | null = null
-    if (moving && scene.hit(...from) === moving.treat.id) { const [x, y] = scene.toWorld(...from); carries = [moving.at[0] - x, moving.at[1] - y] }
+    if (moving) {
+      const { treat, at } = moving
+      if (scene.hit(...from) === treat.id) {
+        const [x, y] = scene.toWorld(...from)
+        carries = [at[0] - x, at[1] - y]
+      }
+    }
     finger = { id: event.pointerId, from, last: from, still: true, carries }
   })
   addEventListener('pointermove', (event) => {
-    if (event.pointerId !== finger?.id) { if (event.pointerType === 'mouse') point(event); return }
+    if (event.pointerId !== finger?.id) {
+      if (event.pointerType === 'mouse') point(event)
+      return
+    }
     const { clientX: x, clientY: y } = event
     if (finger.still && Math.hypot(x - finger.from[0], y - finger.from[1]) < STILL) return
     finger.still = false
     if (finger.carries) { const [wx, wy] = scene.toWorld(x, y); put([wx + finger.carries[0], wy + finger.carries[1]]) }
-    else { quiet(); scene.pan(x - finger.last[0], y - finger.last[1]) }
+    else { quiet(); scene.pan(x - finger.last[0], y - finger.last[1]); sound.visit(...scene.toWorld(innerWidth / 2, innerHeight / 2)) }
     finger.last = [x, y]
   })
   addEventListener('pointerup', (event) => {
@@ -192,7 +238,11 @@ export function createTouch({ root, scene, sound, progress, save, calm, busy, ch
       if (carries ? !still : still) drop()
     } else if (still) tap(...from)
   })
-  addEventListener('pointercancel', () => { finger = null; if (moving) put(spotOf(moving.treat, progress.spots)) })
+  addEventListener('pointercancel', (event) => {
+    if (event.pointerId !== finger?.id) return
+    finger = null
+    if (moving) put(spotOf(moving.treat, progress.spots))
+  })
   function point(event: PointerEvent): void {
     const answers = !over(event) && (scene.hit(event.clientX, event.clientY) !== null || (!moving && landmarkAt(scene.toWorld(event.clientX, event.clientY)) !== undefined))
     root.classList.toggle('answers', answers)

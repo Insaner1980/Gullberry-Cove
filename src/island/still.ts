@@ -15,10 +15,12 @@ export class StillPainter implements Painter {
   private readonly pen: CanvasRenderingContext2D
   private readonly fresh = document.createElement('canvas')
   private readonly paintings = new Map<Look, ImageBitmap>()
+  private looks?: Looks
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.pen = canvas.getContext('2d')! }
 
   prepare(looks: Looks): Promise<void> {
-    return renew(this.paintings, Object.values(looks), paintingOf, (painting) => painting.close())
+    this.looks = looks
+    return renew(this.paintings, Object.values(looks), paintingOf, (painting) => painting.close(), () => this.looks === looks)
   }
   resize(ratio: number): void {
     for (const canvas of [this.canvas, this.fresh]) fitTo(canvas, { width: innerWidth, height: innerHeight }, ratio)

@@ -19,7 +19,8 @@ export type Snapshot = Deal & { lying: number[]; shelf: number[]; taken: number[
 export function seeded(seed: number): Random {
   let a = seed
   return () => {
-    a = (a + 0x6d2b79f5) | 0
+    // Wrap the seed to the low 32 bits on every draw.
+    a = (a + 0x6d2b79f5) & 0xffffffff
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
@@ -111,6 +112,7 @@ export class Pile {
     const pile = new Pile(s, s.lying)
     pile.shelf.push(...s.shelf.map((id) => pile.tiles[id]!))
     pile.taken = s.taken.map((id) => pile.tiles[id]!)
+    if (!pile.full && !pile.free().length) pile.freeStuck()
     return pile
   }
   snapshot(): Snapshot {
@@ -137,7 +139,10 @@ export class Pile {
     }
     for (const under of this.layout.below[id]!) this.load[under]!--
   }
-  rest(): readonly Tile[] { return this.left ??= this.tiles.filter((t) => this.lying.has(t.id)) }
+  rest(): readonly Tile[] {
+    this.left ??= this.tiles.filter((t) => this.lying.has(t.id))
+    return this.left
+  }
   blockers(tile: Tile): readonly Tile[] { return this.load[tile.id] === 0 ? NONE : this.layout.above[tile.id]!.filter((id) => this.lying.has(id)).map((id) => this.tiles[id]!) }
   /** Nothing lies on it. Something may still hold it. */
   isOpen(tile: Tile): boolean { return this.load[tile.id] === 0 && this.lying.has(tile.id) }
@@ -166,9 +171,9 @@ export class Pile {
   }
   /** A finished set leaves, loosens the ropes that lie open, melts the ice beside it and brings the gull closer to leaving. */
   private finish(set: readonly Tile[]): Tile[] {
-    const loose = this.rest().filter((t) => ((t.wrap === 'rope' && this.isOpen(t)) || (t.wrap === 'ice' && set.some((s) => beside(s, t)))) && !set.includes(t))
     const unlocked = this.unlock(set)
     this.leave(set)
+    const loose = this.rest().filter((t) => (t.wrap === 'rope' && this.isOpen(t)) || (t.wrap === 'ice' && set.some((s) => beside(s, t))))
     this.gull = Math.max(0, this.gull - 1)
     return [...unwrap(loose), ...unlocked, ...this.freeStuck()]
   }
@@ -201,13 +206,14 @@ export class Pile {
   undo(): Tile | undefined {
     const tile = this.taken.at(-1)
     if (!tile) return undefined
-    this.putBack([tile])
     if (this.tide > 1) this.tide--
+    this.putBack([tile])
     return tile
   }
   private putBack(tiles: readonly Tile[]): void {
     this.leave(tiles)
     for (const t of tiles) this.lay(t.id)
+    if (this.isHigh) this.freeStuck()
   }
   /** Frees places after a full shelf: the tiles that are furthest from a set go back. */
   makeRoom(count: number): Tile[] {

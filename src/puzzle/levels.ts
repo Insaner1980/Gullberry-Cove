@@ -30,7 +30,10 @@ export const FINDS: readonly string[] = [
 
 export function validTiles(tiles: unknown): tiles is Tile[] {
   return Array.isArray(tiles) && tiles.length > 0 && tiles.length % SET === 0
-    && tiles.every((t, i) => t?.id === i && [t.x, t.y, t.z].every(Number.isInteger) && (t.kind === GIFT || FINDS.includes(t.kind)))
+    && tiles.every((t, i) => t?.id === i && [t.x, t.y, t.z].every(Number.isInteger)
+      && t.x >= 0 && t.x + 2 <= COLUMNS * 2 && t.y >= 0 && t.y + 2 <= ROWS * 2
+      && t.z >= 0 && t.z < tiles.length && (t.kind === GIFT || FINDS.includes(t.kind))
+      && (t.wrap === undefined || ['parcel', 'rope', 'ice', 'lock', 'key'].includes(t.wrap)))
 }
 const START_FINDS = 14
 /** Finds that would be mixed up at a small size never share a pile. */
@@ -44,7 +47,11 @@ export const newFind = (level: number): string | undefined => (findsAt(level) > 
 
 /** Every fifth level is hard, every tenth very hard, and the level after it is a rest. */
 export type Mood = 'normal' | 'hard' | 'storm'
-export const moodOf = (level: number): Mood => (level < 10 ? 'normal' : level % 10 === 0 ? 'storm' : level % 5 === 0 ? 'hard' : 'normal')
+export function moodOf(level: number): Mood {
+  if (level < 10) return 'normal'
+  if (level % 10 === 0) return 'storm'
+  return level % 5 === 0 ? 'hard' : 'normal'
+}
 const PARCELS_FROM = 8
 const ROPES_FROM = 16
 const GULL_FROM = 26
@@ -74,15 +81,22 @@ const FIRST_LAYERS = [[9], [12, 6], [15, 9, 3], [16, 10, 7], [18, 12, 9], [18, 1
 const ROWS = 5
 const SHAPES: readonly Shape[] = ['hill', 'twins', 'ring', 'hill', 'bands', 'cross', 'wells']
 
+function boardFor(level: number, mood: Mood) {
+  let columns = COLUMNS
+  if (level === 1) columns = 3
+  else if (level === 2) columns = 4
+  else if (level < 5) columns = 5
+  if (level < 3) return { columns, rows: 3, gifts: 0 }
+  return { columns, rows: level < 5 ? 4 : ROWS, gifts: mood === 'normal' ? 1 : 2 }
+}
+
 /** What a level is made of. It grows for more than a hundred levels, a little at a time. One who wins easily gets more kinds. */
 export function planFor(level: number, ease = 0): Plan {
   const mood = moodOf(level)
   const first = FIRST_LAYERS[level - 1]?.reduce((a, b) => a + b, 0)
   const grown = 57 + 48 * (1 - Math.exp(-(level - 10) / 45))
   const tiles = first ?? SET * Math.round((grown + { normal: 0, hard: 6, storm: 12 }[mood] - (level % 10 === 1 ? 12 : 0)) / SET)
-  const columns = level === 1 ? 3 : level === 2 ? 4 : level < 5 ? 5 : COLUMNS
-  const rows = level < 3 ? 3 : level < 5 ? 4 : ROWS
-  const gifts = level < 3 ? 0 : mood === 'normal' ? 1 : 2
+  const { columns, rows, gifts } = boardFor(level, mood)
   const sets = tiles / SET - gifts
   const share = (from: number, most: number, slow: number): number => (level < from ? 0 : most * (0.35 + 0.65 * (1 - Math.exp(-(level - from) / slow))))
   const hard = mood !== 'normal', storm = mood === 'storm'
@@ -106,7 +120,8 @@ function layersFor(tiles: number, columns: number, rows: number): number[] {
   const room = (z: number): number => (columns - (z % 2)) * (rows - (z % 2))
   const layers: number[] = []
   let left = tiles
-  for (let z = 0; left > 0; z++) {
+  while (left > 0) {
+    const z = layers.length
     // Each layer takes most of its room at the bottom and less higher up.
     const count = Math.min(left, Math.max(3, Math.round(room(z) * Math.max(0.2, 0.74 - z * 0.05))))
     layers.push(count)
@@ -210,7 +225,7 @@ const LIKELY = 9
 const CLOSER = 40
 const FINALISTS = 4
 const CAREFUL = 100
-/** A pile that is won less often than this is not offered. */
+/** Minimum for a finalist. If none qualify, use the best quick estimate. */
 const FAIR = 0.06
 const LOOSEST = 220
 /** Close enough to stop, and how many rounds to try for it. */
@@ -238,14 +253,7 @@ export function score({ order: { level, ease, deals }, trial }: Work): Score {
   return { tiles, wins: wins({ tiles, gull: plan.gull, tide: plan.tide ? 1 : 0 }, trial.games, trial.first) }
 }
 
-/** Each yield is a group of independent trials. Results come back in request order, including ties. */
-export function* search(order: Order): Generator<Trial[], Level, Score[]> {
-  const { level, ease, deals } = order
-  const plan = planFor(level, ease)
-  const fixed = { level, gull: plan.gull, tide: plan.tide ? 1 : 0 }
-  const wanted = target(level, ease)
-  if (level <= 3) return { ...fixed, tiles: deal(plan, 6, seeded(level * 1009 + deals * 131)), rate: 1 }
-  const nearest = (all: Candidate[]): Candidate[] => all.sort((a, b) => Math.abs(a.rate - wanted) - Math.abs(b.rate - wanted))
+function* quickSearch(wanted: number): Generator<Trial[], Candidate[], Score[]> {
   const quick = (pile: number, spread: number): Trial => ({ pile, spread, first: 1, games: QUICK })
   const turns = Array.from({ length: PILES }, () => ({ tight: 1, loose: LOOSEST, tried: [] as Candidate[] }))
   const middle = ({ tight, loose }: typeof turns[number]): number => Math.sqrt(tight * loose)
@@ -262,22 +270,38 @@ export function* search(order: Order): Generator<Trial[], Level, Score[]> {
   const found = turns.flatMap((turn) => turn.tried)
   const extra = yield Array.from({ length: MORE_PILES }, (_, i) => quick(PILES + i, middle(turns[i % PILES]!)))
   for (const { tiles, wins } of extra) found.push({ tiles, rate: wins / QUICK })
-  nearest(found)
+  return found
+}
+
+/** Each yield is a group of independent trials. Results come back in request order, including ties. */
+export function* search(order: Order): Generator<Trial[], Level, Score[]> {
+  const { level, ease, deals } = order
+  const plan = planFor(level, ease)
+  const fixed = { level, gull: plan.gull, tide: plan.tide ? 1 : 0 }
+  const wanted = target(level, ease)
+  if (level <= 3) return { ...fixed, tiles: deal(plan, 6, seeded(level * 1009 + deals * 131)), rate: 1 }
+  const nearestFirst = (a: Candidate, b: Candidate): number => Math.abs(a.rate - wanted) - Math.abs(b.rate - wanted)
+  const found = yield* quickSearch(wanted)
+  found.sort(nearestFirst)
   const good: Candidate[] = []
   // Stop at the same finalist as the serial search, never at the first worker to finish.
   hunt: for (let from = 0; from < found.length && (good.length === 0 || from < ENOUGH * LIKELY); from += LIKELY) {
     const closer = yield found.slice(from, from + LIKELY).map(({ tiles }) => ({ tiles, games: CLOSER, first: 1000 }))
-    for (const { tiles } of nearest(closer.map(({ tiles, wins }) => ({ tiles, rate: wins / CLOSER }))).slice(0, FINALISTS)) {
+    const candidates = closer.map(({ tiles, wins }) => ({ tiles, rate: wins / CLOSER }))
+    candidates.sort(nearestFirst)
+    for (const { tiles } of candidates.slice(0, FINALISTS)) {
       const trials = yield Array.from({ length: PILES }, (_, i) => {
         const start = Math.floor(i * CAREFUL / PILES)
         return { tiles, first: 2000 + start, games: Math.floor((i + 1) * CAREFUL / PILES) - start }
       })
       const rate = trials.reduce((sum, t) => sum + t.wins, 0) / CAREFUL
       if (rate >= FAIR) good.push({ tiles, rate })
-      if (Math.abs(rate - wanted) <= NEAR && rate >= FAIR) break hunt
+      // Subtracting 0.12 from 0.17 rounds just above the inclusive five-point limit.
+      if (Math.abs(rate - wanted) <= NEAR + Number.EPSILON && rate >= FAIR) break hunt
     }
   }
-  const best = nearest(good)[0] ?? found.reduce((a, b) => (b.rate > a.rate ? b : a))
+  good.sort(nearestFirst)
+  const best = good[0] ?? found.reduce((a, b) => (b.rate > a.rate ? b : a), found[0]!)
   return { ...fixed, ...best }
 }
 

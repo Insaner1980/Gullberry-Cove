@@ -6,7 +6,7 @@ type Puff = Spot & { born: number; drift: number; size: number }
 type Project = (x: number, y: number) => Spot
 type Home = { lights: readonly Spot[]; smoke?: Spot; beam: boolean }
 
-const LIT = 4200
+const LIT = 1000
 const PUFF = 2600
 const PUFFS = 9
 const SWEEP = 5200
@@ -43,6 +43,7 @@ export class Effects {
   private puffs: Puff[] = []
   private beam: Light | null = null
   get active(): boolean { return this.lights.length > 0 || this.puffs.length > 0 || this.beam !== null }
+  clear(): void { this.lights = []; this.puffs = []; this.beam = null }
   private readonly glow = softSpot([0, 'rgba(255, 214, 120, 0.95)'], [0.32, 'rgba(255, 176, 66, 0.5)'], [1, 'rgba(255, 160, 50, 0)'])
   private readonly smokeByDay = softSpot([0, 'rgba(246, 246, 242, 0.9)'], [0.5, 'rgba(244, 244, 240, 0.5)'], [1, 'rgba(244, 244, 240, 0)'])
   private readonly smokeByNight = softSpot([0, 'rgba(142, 156, 196, 0.8)'], [0.5, 'rgba(142, 156, 196, 0.4)'], [1, 'rgba(142, 156, 196, 0)'])
@@ -87,7 +88,7 @@ export class Effects {
       const t = (now - light.born) / LIT
       if (t < 0) continue
       const p = project(light.x, light.y)
-      stamp(pen, this.glow, p.x, p.y, 30 * unit, Math.min(1, t * 12, (1 - t) * 3))
+      stamp(pen, this.glow, p.x, p.y, 24 * unit, 0.4 * Math.min(1, t * 12, (1 - t) * 3))
     }
     if (this.beam) {
       const t = (now - this.beam.born) / SWEEP

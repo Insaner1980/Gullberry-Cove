@@ -21,6 +21,9 @@ All game pictures were generated for this project with OpenAI image generation t
 | `finds/<id>-after.webp` | The same finds, good as new | `objects-c1` to `objects-c7` |
 | `island-sprites.webp` | 20 animals and 48 decorations | `wildlife`, `wildlife-2`, `decor-1`, `decor-2`, `machines` |
 | `people/<id>.webp` | Portraits of the ten islanders. Their figures on the island are in `island-sprites.webp` | `people-portraits`, `people-figures` |
+| `neighbours.webp` | Character poses shared with the guide | `neighbours` |
+| `voyage.webp` | Voyage rewards, miniatures, map and trading boat | Voyage sprite sheet |
+| `rose.webp`, `falls.webp`, `star.webp` | Island searches and their story postcards | Island illustrations |
 | `sails.webp` | Turning windmill sails | `mill-sails`, `mill-tower` |
 | `ui` | Signs, planks, the box, buttons, coin, present, ice, lock and key | `ui-kit`, `machines`, `obstacles` |
 
@@ -67,11 +70,13 @@ To make a new picture, write a prompt in `art-src/prompts` and run `art-src/gen.
 
 ## Sound
 
-There are no audio files. `src/audio/audio.ts` makes every sound with the browser's Web Audio: tools, coins, pages, birds, waves, wind and a slow background piece in D major. It is original to this project.
+The game uses 18 MP3 files alongside synthesized Web Audio effects. These include the opening theme, seven tracks, a win cue, a shore loop and eight short effects. The in-game MP3s are in `public/sound`. Their levels, attack and tail were adjusted individually. A gesture unlocks audio. A muted start delays loading recordings until sound is enabled. Tracks crossfade with changes of scene. The radio by Rosa switches tracks. Hilda adds an accordion tune after her third story.
+
+The voyage sprite sheet, island scenes and tray garlands are original OpenAI image generations for this game, exported as WebP. The new illustrations live in `public/art` and `public/art/ui`.
 
 The animals and the lighthouse answer a tap with a voice from `src/audio/voices.ts`, a few gliding notes each. Buildings use the sound of a find. No one has judged the voices by ear yet.
 
-Every find has its own sound in `src/audio/foley.ts`: a newspaper crumples, a bottle clinks, a bicycle rings its bell, a hinge creaks, a camera clicks. The same sound is quiet when the find is picked up and full when a set is finished. The sounds are calculated from how each thing behaves, sample by sample: ringing modes for hard things, many tiny snaps for paper, soft noise for cloth. They are rendered while the level opens, and the speed varies a little each time.
+Every find has its own sound in `src/audio/foley.ts`: a newspaper crumples, a bottle clinks, a bicycle rings its bell, a hinge creaks, a camera clicks. The same sound is quiet when the find is picked up and full when a set is finished. The sounds are calculated from how each thing behaves, sample by sample: ringing modes for hard things, many tiny snaps for paper, soft noise for cloth. When sound is on, they are rendered while the level opens, and the speed varies a little each time.
 
 Automatic tests confirm that sound starts after the first tap, never clips, and stops for mute. A unit test checks that all 84 finds have different sounds of even loudness. The author checked pitch, length and shape from measurements, **but could not listen**. Whether each sound is convincing needs a human ear, preferably with headphones and on a phone.
 

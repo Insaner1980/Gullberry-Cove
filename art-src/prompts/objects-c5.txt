@@ -3,7 +3,7 @@ Asset type: sprite sheet of "second life" illustrations for the journal of a coz
 Input images: Image 1 shows the original objects and the style to match.
 Primary request: twelve small vignettes. Each shows the object from the same cell of Image 1 after it was mended or given a new use, cheerful, cared for and recognizable, in this exact reading order.
 Row 1: the plate as a shallow bird bath with a sparrow; the jug full of wildflowers; the roof tile in a small neat row of tiles on a roof edge; the bowl mended with golden seams holding pears.
-Row 2: the radio polished with a warm glowing dial; a sturdy sealed yellow collection box with a plain battery pictogram on it; the desk lamp switched on over a small workbench; the alarm clock shiny on a folded cloth beside a bread roll.
+Row 2: the radio polished with a warm glowing dial; the same spent battery entering the slot of a sturdy yellow recycling box marked with a plain battery pictogram; the desk lamp switched on over a small workbench; the alarm clock shiny on a folded cloth beside a bread roll.
 Row 3: the camera with new strap beside a small photo of a lighthouse; the torch shining on a hook; the hand-crank generator wired to a small glowing bulb; the table fan clean with three ribbons fluttering.
 Scene/backdrop: genuinely transparent background with a clean alpha channel: fully opaque objects, fully transparent everywhere else. No haze, no glow, no halo, no ground, no cast shadows on the ground, no cell borders.
 Composition: an even grid of exactly 4 columns and 3 rows, one compact vignette per cell filling about 80 percent, generous gap between neighbours, nothing touches or is cropped.

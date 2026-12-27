@@ -70,6 +70,14 @@ void main() {
   float water = max(sea, 1.0 - smoothstep(0.75, 1.05, length(px / vec2(0.15, 0.22))));
   float lamp = smoothstep(24.0, 34.0, hue) * (1.0 - smoothstep(44.0, 50.0, hue)) * smoothstep(0.45, 0.65, sat) * smoothstep(0.72, 0.9, high) * land;
   float glow = area(GLOW), shine = area(SHINE);
+  // The yellow paint and awning of the café match the lamp hue. Its windows are lit separately.
+  if (season == NIGHT || season == AURORA) {
+    vec2 cafe = (px * vec2(${WORLD.width}.0, ${WORLD.height}.0) - vec2(837.0, 428.0)) / vec2(98.0, 78.0);
+    float outside = smoothstep(0.7, 1.3, length(cafe));
+    lamp *= outside;
+    glow *= outside;
+    shine *= outside;
+  }
   vec3 p = rgb;
   if (season == AUTUMN) {
     float t = clamp((tree * 0.75 + field * 0.45 - 0.2) * 3.0, 0.0, 2.999);
@@ -127,7 +135,7 @@ const DUST = { width: 513, height: 290 }
 type Dots = readonly [number, number, number, number]
 const inDots = ({ x, y, width, height }: Window, { width: across, height: down }: ImageBitmap): Dots => [Math.round(x * across), Math.round(y * down), Math.round(width * across), Math.round(height * down)]
 /** A failed batch still owns any resources that finished before or after the failure. */
-async function collect<T>(jobs: Promise<T>[], drop: (item: T) => void): Promise<T[]> {
+export async function collect<T>(jobs: Promise<T>[], drop: (item: T) => void): Promise<T[]> {
   const results = await Promise.allSettled(jobs)
   const made = results.flatMap((r) => r.status === 'fulfilled' ? [r.value] : [])
   const failure = results.find((r) => r.status === 'rejected')

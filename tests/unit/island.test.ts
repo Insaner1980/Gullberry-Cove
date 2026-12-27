@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { heldUrl, loadImage, loadUnpacked } from '../../src/art/assets.ts'
 import { around, project, wholeIsland } from '../../src/island/camera.ts'
-import { renew } from '../../src/island/dye.ts'
+import * as dye from '../../src/island/dye.ts'
+import { StillPainter } from '../../src/island/still.ts'
 import { Pace, STEPS } from '../../src/island/pace.ts'
 
 it('fetches a fresh copy after either image decoder fails', async () => {
@@ -22,11 +23,31 @@ it('fetches a fresh copy after either image decoder fails', async () => {
   } finally { vi.unstubAllGlobals() }
 })
 
+it('discards an old still painting when the next chapter loads first', async () => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({}) }) })
+  let finish!: (image: ImageBitmap) => void
+  const late = new Promise<ImageBitmap>((resolve) => { finish = resolve })
+  const old = { close: vi.fn() } as unknown as ImageBitmap
+  const make = vi.spyOn(dye, 'paintingOf').mockReturnValueOnce(late)
+    .mockImplementation(async () => ({ close: vi.fn() }) as unknown as ImageBitmap)
+  try {
+    const painter = new StillPainter(document.createElement('canvas'))
+    const first = painter.prepare({ base: 'grey', fresh: 'summer' })
+    const latest = { base: 'summer', fresh: 'autumn' } as const
+    await painter.prepare(latest)
+    finish(old)
+    await expect(first).rejects.toThrow('interrupted')
+    expect(old.close).toHaveBeenCalledOnce()
+    await painter.prepare(latest)
+    expect(make).toHaveBeenCalledTimes(4)
+  } finally { make.mockRestore(); vi.unstubAllGlobals() }
+})
+
 it('discards a late texture batch without replacing the restored painting', async () => {
   const have = new Map([['summer', 'old']])
   const dropped: string[] = []
   let generation = 1
-  const pending = renew(have, ['winter'], async () => 'interrupted', (value) => dropped.push(value), () => generation === 1)
+  const pending = dye.renew(have, ['winter'], async () => 'interrupted', (value) => dropped.push(value), () => generation === 1)
   generation++
   have.clear()
   have.set('autumn', 'restored')
@@ -38,7 +59,7 @@ it('discards a late texture batch without replacing the restored painting', asyn
 it('releases partial paintings on failure without dropping the current view', async () => {
   const have = new Map([['summer', 'summer']])
   const dropped: string[] = []
-  await expect(renew(have, ['winter', 'mist'], async (key) => {
+  await expect(dye.renew(have, ['winter', 'mist'], async (key) => {
     if (key === 'winter') throw new Error('offline')
     return key
   }, (item) => dropped.push(item))).rejects.toThrow('offline')

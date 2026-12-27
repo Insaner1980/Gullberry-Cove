@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: `dist/${profile}`,
       emptyOutDir: true,
-      sourcemap: false,
+      sourcemap: process.env.COVE_COVERAGE === '1' ? 'hidden' : false,
+      minify: process.env.COVE_COVERAGE === '1' ? false : undefined,
       target: 'es2023',
       assetsInlineLimit: 0,
       modulePreload: { polyfill: false },

@@ -2,6 +2,7 @@ import { fragment } from './dom.ts'
 
 /** Original line drawings on a 24 unit grid. `fill` parts use the current colour as well. */
 const DRAWINGS = {
+  trophy: '<path d="M6.5 4h11v4.5a5.5 5.5 0 0 1-11 0z" fill="currentColor"/><path d="M6.5 6H2.8c0 3.9 1.5 6 5.1 6m9.6-6h3.7c0 3.9-1.5 6-5.1 6M12 14v4m-4 2h8" stroke-width="2"/><path d="m12 5.2 1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff3bc" stroke="none"/>',
   sound: '<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" fill="currentColor"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>',
   muted: '<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" fill="currentColor"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
   close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke-width="2.8"/>',

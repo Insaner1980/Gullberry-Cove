@@ -5,7 +5,7 @@ export const artUrl = (path: string): string => `./art/${path}`
 export const findUrl = (object: string, art: '' | '-after' = ''): string => artUrl(`finds/${object}${art}.webp`)
 /** Pictures of the interface that the code places. The style sheet has its own. */
 export const UI_URL = {
-  coin: artUrl('ui/coin.webp'), closedCrate: artUrl('ui/crate-closed.webp'), openCrate: artUrl('ui/crate-open.webp'),
+  pip: artUrl('ui/pip.webp'), coin: artUrl('ui/coin.webp'), closedCrate: artUrl('ui/crate-closed.webp'), openCrate: artUrl('ui/crate-open.webp'),
   ice: artUrl('ui/ice.webp'), lock: artUrl('ui/lock.webp'), key: artUrl('ui/key.webp'),
 }
 
@@ -74,19 +74,38 @@ export async function loadUnpacked(url: string): Promise<ImageBitmap> {
   try { return await createImageBitmap(copy) } catch (error) { discard(url, copy); throw error }
 }
 
+export const LIFE_URL = artUrl('life.webp')
+export const SAILS_URL = artUrl('sails.webp')
 export const ATLAS_URL = artUrl('island-sprites.webp')
+export const VOYAGE_URL = artUrl('voyage.webp')
+export const NEIGHBOURS_URL = artUrl('neighbours.webp')
+const voyageNames = [
+  'otters', 'stag', 'pup', 'whale',
+  'merchant', 'oars', 'message', 'pearl',
+  'fountain', 'rose-arch', 'hammock', 'lantern-bridge',
+  'rose', 'falls', 'star', 'chart',
+]
+export const isVoyage = (name: string): boolean => voyageNames.includes(name)
+const VOYAGE_ROWS = [[0, 314], [318, 302], [624, 312], [940, 312]] as const
 const FRAMES = atlas.frames as unknown as Record<string, [number, number, number, number]>
 export function frameOf(name: string): readonly [number, number, number, number] {
+  const slot = voyageNames.indexOf(name)
+  if (slot >= 0) {
+    const x = [0, 314, 629, 944][slot % 4]!
+    const [y, height] = VOYAGE_ROWS[Math.floor(slot / 4)]!
+    return [x, y, 310, height]
+  }
   const frame = FRAMES[name]
   if (!frame) throw new Error(`Unknown sprite ${name}`)
   return frame
 }
-export const hasFrame = (name: string): boolean => name in FRAMES
+export const hasFrame = (name: string): boolean => name in FRAMES || isVoyage(name)
 
 /** Inline style that shows one atlas frame inside a square box. */
 export function atlasStyle(name: string, box: number): string {
   const [x, y, w, h] = frameOf(name)
-  const [pageW, pageH] = atlas.size as [number, number]
+  const voyage = isVoyage(name)
+  const [pageW, pageH] = voyage ? [1254, 1254] as const : atlas.size as [number, number]
   const s = Math.min(box / w, box / h)
-  return `width:${w * s}px;height:${h * s}px;background:url("${heldUrl(ATLAS_URL) ?? ATLAS_URL}") ${-x * s}px ${-y * s}px/${pageW * s}px ${pageH * s}px no-repeat`
+  return `width:${w * s}px;height:${h * s}px;background:var(${voyage ? '--voyage' : '--atlas'}) ${-x * s}px ${-y * s}px/${pageW * s}px ${pageH * s}px no-repeat`
 }

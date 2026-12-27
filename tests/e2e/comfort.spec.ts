@@ -1,4 +1,5 @@
-import { almostLost, at, blankPictures, enter, expect, freeTiles, goOn, open, openLevel, playLevel, press, ready, saved, tapTile, test } from './driver.ts'
+import { almostLost, at, blankPictures, enter, expect, freeTiles, goOn, open, openLevel, playLevel, press, ready, saved, stocked, tapTile, test } from './driver.ts'
+import { FINDS } from '../../src/puzzle/levels.ts'
 import { BACKUP_KEY, SAVE_KEY } from '../../src/save/store.ts'
 
 test('the keyboard alone plays the first level', async ({ page }) => {
@@ -21,12 +22,60 @@ test('the keyboard alone plays the first level', async ({ page }) => {
 
 test.describe('with a finger', () => {
   test.use({ hasTouch: true })
+  test('covered tiles give a hint without taking a tile or becoming keyboard targets', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openLevel(page, at(9))
+    const covered = page.locator('.tile.covered')
+    await expect(covered.first()).toBeDisabled()
+    const before = (await saved(page)).game
+    const spot = await covered.evaluateAll((tiles) => {
+      for (const tile of tiles) {
+        const box = tile.getBoundingClientRect()
+        for (let x = Math.ceil(box.x + 3); x < box.right; x += 6) {
+          for (let y = Math.ceil(box.y + 3); y < box.bottom; y += 6) {
+            if (document.elementFromPoint(x, y)?.closest('.tile') === tile) return { x, y }
+          }
+        }
+      }
+      throw new Error('No partially covered tile')
+    })
+    await page.touchscreen.tap(spot.x, spot.y)
+    await expect(page.locator('.notice')).toContainText('Take the top tiles')
+    expect((await saved(page)).game).toEqual(before)
+    await expect(freeTiles(page).first()).toBeEnabled()
+  })
+
   test('the focus ring is never drawn on a card', async ({ page }) => {
     await open(page)
     await playLevel(page, { tap: (p, id) => p.locator(`.tile[data-id="${id}"]`).tap() })
     await expect(page.locator('.end-card .plank.primary')).toBeFocused()
     await expect(page.locator('.end-card :focus-visible')).toHaveCount(0)
   })
+})
+
+test('the guide follows a resized board and stops moving when the preference changes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page)
+  const glove = page.locator('.guide-glove')
+  await expect(glove).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate(() => {
+    const tip = document.querySelector('.guide')?.getBoundingClientRect()
+    return !!tip && !!document.elementFromPoint(tip.x, tip.y)?.closest('.tile')
+  })).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => glove.evaluate((e) => e.getAnimations().length)).toBe(0)
+})
+
+test('only the primary touch picks a tile and the shelf reports its position', async ({ page }) => {
+  await open(page)
+  await ready(page)
+  const tile = page.locator('.tile').first()
+  await tile.dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, isPrimary: false })
+  await expect(page.locator('.shelved')).toHaveCount(0)
+  await tile.click()
+  await expect(tile).toBeDisabled()
+  await expect(tile).toHaveAccessibleName(/on the shelf, position 1$/)
 })
 
 test('panels keep focus inside and give it back', async ({ page }) => {
@@ -54,6 +103,20 @@ test('settings are applied and remembered', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Turn sound on' })).toBeVisible()
 })
 
+test('the guide respects reduced motion and an explicit full motion choice', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, './', at(9))
+  const skipper = page.locator('.guide-page .pip-intro .pip')
+  await press(page, 'Island Guide')
+  await expect(skipper).toHaveCSS('animation-name', 'none')
+  await page.keyboard.press('Escape')
+  await press(page, 'Settings')
+  await page.getByLabel('Animation').selectOption('off')
+  await page.keyboard.press('Escape')
+  await press(page, 'Island Guide')
+  await expect(skipper).toHaveCSS('animation-name', 'pip-head')
+})
+
 test('starting over asks first and keeps the settings', async ({ page }) => {
   await open(page, './', at(9))
   await press(page, 'Settings')
@@ -71,7 +134,9 @@ test('starting over asks first and keeps the settings', async ({ page }) => {
 test('with less motion nothing moves by itself', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page, './', at(61, { treats: ['rope-coil', 'log-seat'] }))
-  await page.waitForTimeout(1500)
+  await stocked(page)
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   const first = await page.screenshot()
   const repaints = await page.evaluate(async () => {
     const pen = document.querySelector<HTMLCanvasElement>('canvas.life')!.getContext('2d')!
@@ -85,6 +150,28 @@ test('with less motion nothing moves by itself', async ({ page }) => {
   expect(repaints).toBe(0)
   expect((await page.screenshot()).equals(first)).toBe(true)
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
+})
+
+test('a later gesture resumes the same audio device after a failed start', async ({ page }) => {
+  // The recovery path requires a real AudioContext, which Windows WebKit lacks.
+  test.skip(await page.evaluate(() => !('AudioContext' in window)), 'WebKit for Windows has no Web Audio')
+  await page.addInitScript(() => {
+    const resume = AudioContext.prototype.resume
+    AudioContext.prototype.resume = async function () {
+      AudioContext.prototype.resume = resume
+      Object.assign(window, { device: this })
+      await this.suspend()
+      throw new Error('First resume denied')
+    }
+  })
+  await open(page)
+  await ready(page)
+  const state = () => page.evaluate(() => (window as unknown as { device?: AudioContext }).device?.state)
+  await page.keyboard.press('Tab')
+  await expect.poll(state).toBe('suspended')
+  await freeTiles(page).first().click()
+  await expect.poll(state).toBe('running')
+  await expect(page.locator('.shelved')).toHaveCount(1)
 })
 
 test('the game is complete without Web Audio', async ({ page }) => {
@@ -122,11 +209,13 @@ test('a full disk is reported and play goes on', async ({ page }) => {
 
 test('a damaged save falls back to the backup, a newer one is left alone', async ({ page }) => {
   await open(page)
+  await stocked(page)
   await page.evaluate(([key, backup, good]) => { localStorage.setItem(key!, '{broken'); localStorage.setItem(backup!, good!) }, [SAVE_KEY, BACKUP_KEY, JSON.stringify(at(8))])
   await page.reload()
   await expect(page.getByRole('dialog')).toContainText('Your island was restored')
   await press(page, 'All right')
   await expect(page.locator('.play')).toHaveText('Play level 8Workshop')
+  await stocked(page)
   const future = JSON.stringify({ ...at(8), version: 99 })
   await page.evaluate(([key, text]) => localStorage.setItem(key!, text!), [SAVE_KEY, future])
   await page.reload()
@@ -146,7 +235,7 @@ test('Gullberry Cove resumes the same move after the rename', async ({ page }) =
   expect(await saved(page)).toMatchObject({ level: 12, coins: 515, game: progress.game })
   await press(page, /^Undo/)
   const latest = await saved(page)
-  expect(latest.game!.pile.lying.length).toBe(progress.game!.pile.lying.length + 1)
+  expect(latest.game!.pile.lying).toHaveLength(progress.game!.pile.lying.length + 1)
   await page.reload()
   await enter(page)
   expect((await saved(page)).game).toEqual(latest.game)
@@ -159,6 +248,24 @@ test('progress from the trial of this game is taken over', async ({ page }) => {
   await expect(page.locator('.purse')).toHaveText('515')
   await enter(page)
   expect(await saved(page)).toMatchObject({ level: 14, coins: 515, helpers: { undo: 2, magnet: 5, shuffle: 0 }, treats: ['rope-coil'], settings: { muted: true } })
+})
+
+test('closing a page while another save owns the lock cannot replace that save', async ({ page }) => {
+  await openLevel(page, at(12))
+  const before = await saved(page)
+  const during = await freeTiles(page).first().evaluate((tile: HTMLElement, key) =>
+    navigator.locks.request(key, () => {
+      tile.click()
+      window.dispatchEvent(new PageTransitionEvent('pagehide'))
+      const current = JSON.parse(localStorage.getItem(key)!)
+      localStorage.setItem(key, JSON.stringify({ ...current, revision: current.revision + 1, coins: 515 }))
+      return current
+    }), SAVE_KEY)
+  expect(during).toEqual(before)
+  await expect(page.getByRole('dialog')).toContainText('Continued in another window')
+  await stocked(page)
+  await page.reload()
+  await expect(page.locator('.home .purse')).toHaveText('515')
 })
 
 test('two windows never overwrite newer progress', async ({ page, context }) => {
@@ -183,12 +290,88 @@ test('a slow connection shows the loading text and then the game', async ({ page
   await ready(page)
 })
 
+test('the map and the guide reuse the island pictures without another download', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (r) => { if (/\/(neighbours|voyage|island-sprites)\.webp$/.test(r.url())) requests.push(r.url().split('/').pop()!) })
+  await open(page, './', at(11))
+  await stocked(page)
+  await press(page, 'Sea chart')
+  await expect(page.locator('.route .sprite').first()).toHaveCSS('background-image', /blob:/)
+  expect(requests.sort()).toEqual(['island-sprites.webp', 'neighbours.webp', 'voyage.webp'])
+})
+
+test('rotating on the island leaves the hidden tiles alone and returning lays them out', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openLevel(page, at(21))
+  await press(page, 'To the island')
+  const tiles = page.locator('.tile')
+  const positions = () => tiles.evaluateAll((items) => items.map((item) => (item as HTMLElement).style.transform))
+  const before = await positions()
+  expect(before.length).toBeGreaterThan(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  expect(await positions()).toEqual(before)
+  await enter(page)
+  expect(await positions()).not.toEqual(before)
+  await freeTiles(page).first().click()
+  await expect(page.locator('.shelved')).toHaveCount(1)
+})
+
 test.describe('when the connection breaks', () => {
   test.use({ breaks: true })
 
+  test('a closed album stops retrying its missing pictures', async ({ page }) => {
+    await page.clock.install()
+    // Keep the background queue away from the album faces.
+    await page.route('**/art/rose.webp', () => { /* Pending until the page closes. */ })
+    let attempts = 0
+    await page.route('**/art/finds/spade.webp', (route) => ++attempts <= 2 ? route.abort() : route.continue())
+    await open(page, './', at(4))
+    await press(page, 'Finds')
+    await expect.poll(() => attempts).toBe(1)
+    await press(page, 'Close')
+    await page.clock.fastForward(1400)
+    expect(attempts).toBe(1)
+    await press(page, 'Finds')
+    await expect.poll(() => attempts).toBe(3)
+    await expect.poll(() => blankPictures(page)).toEqual([])
+  })
+
+  test('one missing island does not block the rest and is retried after the other pictures', async ({ page }) => {
+    let attempts = 0
+    const pictures = new Set<string>()
+    page.on('request', (r) => { if (r.url().includes('/art/finds/')) pictures.add(r.url()) })
+    await page.route('**/art/rose.webp', (route) => {
+      attempts++
+      return pictures.size < FINDS.length * 2 ? route.abort() : route.continue()
+    })
+    await open(page, './', at(11))
+    await stocked(page)
+    expect(pictures.size).toBe(FINDS.length * 2)
+    expect(attempts).toBe(2)
+    await page.route(/^https?:/, (route) => route.abort())
+    await press(page, 'Sea chart')
+    await press(page, /Wild Rose Rock/)
+    await expect(page.locator('.waters')).toHaveAttribute('src', /^blob:/)
+  })
+
+  test('a broken face is fetched again before the first pick', async ({ page }) => {
+    let first = '', requests = 0
+    await page.route('**/art/finds/*.webp', (route) => {
+      const url = route.request().url()
+      if (!first) first = url
+      if (url === first && ++requests === 1) return route.fulfill({ contentType: 'image/webp', body: 'broken' })
+      return route.continue()
+    })
+    await open(page)
+    await ready(page)
+    expect(requests).toBe(2)
+    expect(await blankPictures(page)).toEqual([])
+  })
+
   test('play goes on with every picture, into the next season too', async ({ page }) => {
     await open(page, './', at(10))
-    await page.waitForLoadState('networkidle')
+    await stocked(page)
     // Only the connection breaks, not the copies in memory (blob:).
     await page.route(/^https?:/, (route) => route.abort())
     await enter(page)
@@ -215,6 +398,7 @@ test.describe('when the connection breaks', () => {
     await open(page, './', at(16))
     await page.locator('.home .play').click()
     await expect(page.locator('.waiting')).toBeVisible()
+    await expect(page.locator('.home-screen')).toHaveJSProperty('inert', true)
     await expect(page.locator('.tile')).toHaveCount(0)
     await page.unroute('**/art/finds/**')
     await ready(page)
@@ -231,16 +415,55 @@ test('a level that is still being made says so', async ({ page }) => {
   await expect(page.locator('.waiting')).toHaveText('Packing the next box of finds')
 })
 
+test('going home clears the packing sign even while a retry is still being made', async ({ page }) => {
+  await page.addInitScript(() => { Worker.prototype.postMessage = () => undefined })
+  const { progress, last } = almostLost(9)
+  await openLevel(page, progress)
+  await tapTile(page, last)
+  await press(page, 'Try again')
+  await expect(page.locator('.waiting')).toBeVisible()
+  await press(page, 'To the island')
+  await expect(page.locator('.home .play')).toBeVisible()
+  await expect(page.locator('.waiting')).toHaveCount(0)
+})
+
 test('turning the screen keeps the level', async ({ page }) => {
   const { progress, last } = almostLost(12)
   await openLevel(page, progress)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.table')).toHaveCSS('width', '390px')
+  // The table follows the viewport before ResizeObserver repositions the tiles.
+  const tile = page.locator(`.tile[data-id="${last}"]`)
+  await expect.poll(() => tile.evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(390)
   await tapTile(page, last)
   await expect(page.locator('.end-card')).toBeVisible()
 })
 
+test('a muted start fetches no audio until unmuted and loads each clip only once', async ({ page }) => {
+  // Without Web Audio the game intentionally never requests recordings.
+  test.skip(await page.evaluate(() => !('AudioContext' in window)), 'WebKit for Windows has no Web Audio')
+  const progress = at(11)
+  progress.settings.muted = true
+  const clips: string[] = []
+  page.on('request', (r) => { if (r.url().endsWith('.mp3')) clips.push(r.url().split('/').pop()!) })
+  await open(page, './', progress)
+  await press(page, /^Logbook/)
+  await press(page, 'Close')
+  await stocked(page)
+  await enter(page)
+  expect(clips).toEqual([])
+  await press(page, 'Turn sound on')
+  await expect.poll(() => clips.length).toBe(12)
+  expect(clips).toEqual(expect.arrayContaining(['shore.mp3', 'cove.mp3', 'wood.mp3']))
+  await press(page, 'Turn sound off')
+  await press(page, 'Turn sound on')
+  await page.waitForLoadState('networkidle')
+  expect(new Set(clips).size).toBe(12)
+  expect(clips).toHaveLength(12)
+})
+
 test('sound starts with the first tap, stays below clipping, and mute silences it', async ({ page }) => {
+  // The clipping test needs an actual Web Audio output node.
   test.skip(await page.evaluate(() => !('AudioContext' in window)), 'WebKit for Windows has no Web Audio')
   await page.addInitScript(() => {
     const connect = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
@@ -253,19 +476,25 @@ test('sound starts with the first tap, stays below clipping, and mute silences i
       return connect.call(this, ...a)
     } as never
   })
-  const peak = (): Promise<number> => page.evaluate(() => {
-    const { meter } = window as unknown as { meter?: AnalyserNode }
-    if (!meter || meter.context.state !== 'running') return 0
-    const data = new Float32Array(meter.fftSize)
-    meter.getFloatTimeDomainData(data)
-    return data.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
-  })
+  const peak = (duration = 0): Promise<number> => page.evaluate(async (ms) => {
+    const end = performance.now() + ms
+    const data = new Float32Array(8192)
+    let loudest = 0
+    for (;;) {
+      const { meter } = window as unknown as { meter?: AnalyserNode }
+      if (meter?.context.state === 'running') {
+        meter.getFloatTimeDomainData(data)
+        for (const sample of data) loudest = Math.max(loudest, Math.abs(sample))
+      }
+      if (performance.now() >= end) return loudest
+      await new Promise(requestAnimationFrame)
+    }
+  }, duration)
   await open(page)
   expect(await peak()).toBe(0)
   await ready(page)
   await freeTiles(page).first().click()
-  let loudest = 0
-  for (let i = 0; i < 12; i++) { await page.waitForTimeout(100); loudest = Math.max(loudest, await peak()) }
+  const loudest = await peak(1200)
   expect(loudest).toBeGreaterThan(0.01)
   expect(loudest).toBeLessThan(0.98)
   await expect.poll(peak).toBeGreaterThan(0.0005)

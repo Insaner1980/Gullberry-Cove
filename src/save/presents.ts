@@ -1,5 +1,5 @@
 import type { SpeciesDef } from '../content/island.ts'
-import { PRESENT_EVERY, TREATS, type Treat } from '../content/seasons.ts'
+import { PRESENT_EVERY, SHOP, type Treat } from '../content/seasons.ts'
 import { pickOne, seeded } from '../puzzle/rules.ts'
 import { HELPER_NAMES, WEEK, type Helper, type Progress } from './progress.ts'
 
@@ -19,16 +19,20 @@ const TREAT_CHOICE = 12
 export function levelPresent(level: number, treats: readonly string[]): Goody[] {
   const random = seeded(level * 37 + 11)
   const roll = random()
-  const left = TREATS.filter((t) => !treats.includes(t.id)).slice(0, TREAT_CHOICE)
+  const left = SHOP.filter((t) => !treats.includes(t.id)).slice(0, TREAT_CHOICE)
   const rare = left.length > 0 && (roll < RARE || level === 2 * PRESENT_EVERY)
   const favourite = !rare && roll >= RARE && roll < HELPERS_TILL ? pickOne(HELPER_NAMES, random) : null
   const helpers = HELPER_NAMES.map((name): Goody => ({ kind: 'helper', name, count: name === favourite ? 1 + MORE_HELPERS : 1 }))
-  return rare ? [...helpers, { kind: 'treat', treat: pickOne(left, random) }] : favourite ? helpers : [...helpers, { kind: 'coins', amount: 30 + 20 * Math.floor(random() * 4) }]
+  if (rare) return [...helpers, { kind: 'treat', treat: pickOne(left, random) }]
+  if (favourite) return helpers
+  return [...helpers, { kind: 'coins', amount: 30 + 20 * Math.floor(random() * 4) }]
 }
 /** The present of a day. A missed day costs nothing: the week goes on where it was. */
 export function dayPresent(days: number): Goody[] {
   const day = days % WEEK, last = day === WEEK - 1
-  const helpers = last ? HELPER_NAMES : day % 2 === 1 ? [HELPER_NAMES[(day >> 1) % HELPER_NAMES.length]!] : []
+  let helpers: readonly Helper[] = []
+  if (last) helpers = HELPER_NAMES
+  else if (day % 2 === 1) helpers = [HELPER_NAMES[(day >> 1) % HELPER_NAMES.length]!]
   return [{ kind: 'coins', amount: 40 + day * 20 + (last ? 140 : 0) }, ...helpers.map((name): Goody => ({ kind: 'helper', name, count: 1 }))]
 }
 

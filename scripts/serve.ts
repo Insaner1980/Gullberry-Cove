@@ -1,14 +1,14 @@
 /** Small local file server without dependencies. Usage: node scripts/serve.ts <folder> [port] [/nested/path] [--wifi] [--open]
  * With --wifi phones in the same network can open the game too. With --open the game opens in the browser. */
 import { exec } from 'node:child_process'
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png',
   '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8',
 }
 
@@ -38,15 +38,18 @@ if (import.meta.main) {
   const [folder = 'dist/standalone', port = '4173', path = '/'] = options.filter((o) => !o.startsWith('--'))
   const prefix = path.endsWith('/') ? path : `${path}/`
   // Progress belongs to the address, so it is always this one.
-  const show = (): Promise<void> => new Promise((done) => { if (open) exec(`start "" "http://localhost:${port}${prefix}"`, () => done()); else done() })
+  const address = `http://localhost:${port}${prefix}`
+  const show = (): Promise<void> => new Promise((done) => { if (open) exec(`start "" "${address}"`, () => done()); else done() })
   try { await serveFolder(folder, Number(port), prefix, wifi ? '0.0.0.0' : undefined) } catch (error) {
     if (!open || (error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
+    const page = await fetch(address, { redirect: 'error', signal: AbortSignal.timeout(2000) }).catch(() => undefined)
+    if (!page?.ok || await page.text() !== readFileSync(join(folder, 'index.html'), 'utf8')) throw error
     console.log('The game is running already.')
     await show()
     process.exit()
   }
   await show()
-  console.log(`On this computer: http://127.0.0.1:${port}${prefix}`)
+  console.log(`On this computer: ${address}`)
   if (wifi) {
     const home = Object.values(networkInterfaces()).flat().filter((a) => a?.family === 'IPv4' && !a.internal)
     for (const a of home) console.log(`On a phone in the same Wi-Fi: http://${a!.address}:${port}${prefix}`)

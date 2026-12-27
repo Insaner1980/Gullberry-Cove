@@ -160,13 +160,19 @@ const FOLEY = {
   scarf: cloth(1.25),
   bag: recipe(0.55, 0.64, (t) => t.air(0, 0.05, 1000, 1.4, 0.6, 0.03, 0.6).air(0.12, 0.04, 200, 1.2, 1.5, 0.004).crackle(0, 0.2, 16, 700, 2200, 0.3)),
   blanket: cloth(0.6),
-  curtain: recipe(0.7, 0.58, (t) => { for (let i = 0; i < 7; i++) t.hit(i * 0.036, [[3100 + t.random() * 900, 0.4, 0.02]], 0.5, 0.1); t.air(0.05, 0.09, 1300, 1.5, 0.5, 0.08, 0.6) }),
+  curtain: recipe(0.7, 0.58, (t) => {
+    for (let i = 0; i < 7; i++) t.hit(i * 0.036, [[3100 + t.random() * 900, 0.4, 0.02]], 0.5, 0.1)
+    t.air(0.05, 0.09, 1300, 1.5, 0.5, 0.08, 0.6)
+  }),
   hat: recipe(0.5, 0.6, (t) => t.crackle(0, 0.26, 42, 1300, 4200, 0.7).air(0.02, 0.05, 1700, 1.4, 0.25, 0.03)),
   mittens: recipe(0.5, 0.62, (t) => t.air(0, 0.03, 260, 1.1, 1.2, 0.004).air(0.13, 0.03, 300, 1.1, 0.9, 0.004)),
   // Paper
   box: recipe(0.65, 0.78, (t) => t.air(0, 0.03, 190, 1, 1.6, 0.003).crackle(0.02, 0.36, 44, 420, 2100, 1).air(0.2, 0.03, 260, 1, 0.9, 0.004)),
   newspaper: crumple(120, 1500, 7000, 0.62), map: crumple(60, 2000, 8000, 0.5),
-  notebook: recipe(0.6, 0.66, (t) => { for (let i = 0; i < 9; i++) t.air(i * 0.03, 0.006, 2900 + i * 130, 1.2, 0.7, 0.003); t.air(0.33, 0.026, 240, 1, 1.3, 0.003) }),
+  notebook: recipe(0.6, 0.66, (t) => {
+    for (let i = 0; i < 9; i++) t.air(i * 0.03, 0.006, 2900 + i * 130, 1.2, 0.7, 0.003)
+    t.air(0.33, 0.026, 240, 1, 1.3, 0.003)
+  }),
   tube: recipe(0.5, 0.74, (t) => t.hit(0, [[255, 1, 0.05], [520, 0.5, 0.035], [785, 0.3, 0.025]], 1, 0.5).hit(0.11, [[262, 1, 0.05], [534, 0.5, 0.03]], 0.45, 0.4)),
   postcard: recipe(0.35, 0.6, (t) => t.air(0, 0.03, 3300, 1.4, 0.5, 0.02, 0.7).air(0.12, 0.007, 1900, 1.1, 1, 0.0006)),
   paperbag: crumple(90, 900, 4600, 0.56),
@@ -184,10 +190,16 @@ const FOLEY = {
   radio: recipe(1, 0.56, (t) => t.hit(0, CASE, 0.8, 0.5).air(0.05, 0.13, 2600, 1.5, 0.45, 0.03, 0.5).creak(0.12, 0.3, 620, 1050, 0.1).hit(0.52, [[880, 0.4, 0.09], [1320, 0.2, 0.07]], 0.8, 0)),
   battery: recipe(0.45, 0.8, (t) => t.hit(0, [[340, 1, 0.022], [910, 0.6, 0.02], [2100, 0.3, 0.014]]).hit(0.1, [[360, 1, 0.018], [960, 0.5, 0.014]], 0.4)),
   lamp: recipe(0.7, 0.64, (t) => t.hit(0, scale(SHEET, 1.8, 0.4), 0.7).hit(0.2, CASE, 0.6, 1.2).hit(0.225, CASE, 0.4, 0.9)),
-  clock: recipe(1.3, 0.55, (t) => { for (let i = 0; i < 4; i++) t.hit(i * 0.13, [[i % 2 ? 2100 : 2700, 0.6, 0.008]], 0.8, 0.9); for (let i = 0; i < 12; i++) t.hit(0.55 + i * 0.034, scale(BRASS, 1.7, 0.3), 0.4, 0.05) }),
+  clock: recipe(1.3, 0.55, (t) => {
+    for (let i = 0; i < 4; i++) t.hit(i * 0.13, [[i % 2 ? 2100 : 2700, 0.6, 0.008]], 0.8, 0.9)
+    for (let i = 0; i < 12; i++) t.hit(0.55 + i * 0.034, scale(BRASS, 1.7, 0.3), 0.4, 0.05)
+  }),
   camera: recipe(0.5, 0.7, (t) => t.hit(0, CASE, 0.8, 1.2).air(0.03, 0.02, 3800, 1.3, 0.4, 0.01).hit(0.11, CASE, 0.9, 1.4)),
   torch: recipe(0.5, 0.66, (t) => t.hit(0, scale(SHEET, 1.5, 0.35), 0.7).hit(0.16, CASE, 0.6, 1.5)),
-  generator: recipe(0.95, 0.64, (t) => { for (let i = 0; i < 16; i++) t.hit(0.62 * (i / 16) ** 0.8, [[1150 + (i % 3) * 170, 0.5, 0.012], [420, 0.5, 0.014]], 0.8, 0.7); t.air(0.1, 0.18, 340, 0.8, 0.3, 0.2, 1.5) }),
+  generator: recipe(0.95, 0.64, (t) => {
+    for (let i = 0; i < 16; i++) t.hit(0.62 * (i / 16) ** 0.8, [[1150 + (i % 3) * 170, 0.5, 0.012], [420, 0.5, 0.014]], 0.8, 0.7)
+    t.air(0.1, 0.18, 340, 0.8, 0.3, 0.2, 1.5)
+  }),
   fan: recipe(1, 0.56, (t) => { t.hit(0, CASE, 0.5, 0.9); for (let i = 0; i < 17; i++) t.air(0.06 + i * 0.045, 0.012, 560 + i * 12, 1.1, 0.6 * Math.sin(Math.PI * (i + 1) / 18), 0.012) }),
   // Things with a voice of their own
   kettle: recipe(1.25, 0.5, (t) => t.hit(0, scale(SHEET, 1.1, 0.5), 0.6).air(0.12, 0.13, 1900, 0.12, 0.5, 0.3, 1.35).air(0.12, 0.13, 5200, 1.4, 0.16, 0.25)),
@@ -199,7 +211,10 @@ const FOLEY = {
   compass: recipe(0.75, 0.56, (t) => t.hit(0, scale(BRASS, 1.55, 0.14), 0.8, 0.4).hit(0.12, scale(BRASS, 2.1, 0.1), 0.35).hit(0.19, scale(BRASS, 2.15, 0.1), 0.22).hit(0.25, scale(BRASS, 2.2, 0.1), 0.14)),
   anchor: recipe(1.3, 0.78, (t) => { t.hit(0, [[182, 1, 0.22], [431, 0.7, 0.2], [822, 0.45, 0.14], [1460, 0.25, 0.08]]); for (let i = 0; i < 6; i++) t.hit(0.2 + i * 0.07, scale(SHEET, 1.5 + t.random() * 0.5, 0.3), 0.32 - i * 0.03) }),
   teddy: recipe(0.8, 0.6, (t) => t.air(0, 0.035, 340, 1.1, 1.1, 0.006).reed(0.12, 0.45, 212, 0.35, 0.72).air(0.12, 0.08, 620, 1, 0.25, 0.08, 0.7)),
-  typewriter: recipe(1.15, 0.58, (t) => { for (const at of [0, 0.09, 0.2, 0.28, 0.41]) t.hit(at, scale(CASE, 1.5 + t.random() * 0.3), 0.7, 1.3).hit(at + 0.012, scale(SHEET, 2.3, 0.15), 0.3); t.hit(0.56, scale(BRASS, 1.35, 0.7), 0.6, 0.06) }),
+  typewriter: recipe(1.15, 0.58, (t) => {
+    for (const at of [0, 0.09, 0.2, 0.28, 0.41]) t.hit(at, scale(CASE, 1.5 + t.random() * 0.3), 0.7, 1.3).hit(at + 0.012, scale(SHEET, 2.3, 0.15), 0.3)
+    t.hit(0.56, scale(BRASS, 1.35, 0.7), 0.6, 0.06)
+  }),
   telephone: recipe(1.3, 0.5, (t) => { for (let i = 0; i < 18; i++) t.hit(i * 0.042, scale(BRASS, i % 2 ? 1.12 : 0.93, 0.4), 0.45, 0.05) }),
   gramophone: recipe(1.2, 0.54, (t) => { t.crackle(0, 0.95, 46, 1800, 6500, 0.5, 1); for (const [at, f] of [[0.1, 392], [0.36, 493.9], [0.62, 587.3]] as const) t.reed(at, 0.3, f, 0.35, 0.99) }),
   lifebuoy: recipe(0.95, 0.7, (t) => t.air(0, 0.03, 240, 1, 1.6, 0.003).air(0.02, 0.11, 1500, 1.4, 0.7, 0.02, 0.5).hit(0.24, [[520, 0.5, 0.03]], 0.5, 0).hit(0.33, [[690, 0.5, 0.025]], 0.4, 0).hit(0.4, [[840, 0.5, 0.02]], 0.3, 0)),
@@ -211,7 +226,11 @@ const FOLEY = {
   grinder: recipe(1.05, 0.64, (t) => { for (let turn = 0; turn < 3; turn++) t.crackle(turn * 0.28, 0.24, 46, 500, 3000, 0.9, 1).air(turn * 0.28, 0.04, 260, 0.9, 0.5, 0.09) }),
   scales: recipe(1, 0.56, (t) => { for (const [at, l] of [[0, 1], [0.15, 0.6], [0.27, 0.4], [0.36, 0.25], [0.43, 0.15]] as const) t.hit(at, [[1620, 0.8, 0.11], [2710, 0.5, 0.08], [4380, 0.25, 0.05]], l, 0.15) }),
   sewingmachine: recipe(1, 0.62, (t) => { for (let i = 0; i < 11; i++) t.hit(i * 0.068, scale(CASE, i % 2 ? 1.25 : 1), 0.7, 0.8).hit(i * 0.068 + 0.02, scale(SHEET, 2.6, 0.12), 0.25) }),
-  binoculars: recipe(0.7, 0.68, (t) => { t.hit(0, scale(CASE, 0.85), 0.8, 0.8); for (let i = 0; i < 7; i++) t.hit(0.12 + i * 0.03, [[2500, 0.4, 0.006]], 0.45, 0.6); t.hit(0.38, scale(GLASS, 0.75, 0.25), 0.3) }),
+  binoculars: recipe(0.7, 0.68, (t) => {
+    t.hit(0, scale(CASE, 0.85), 0.8, 0.8)
+    for (let i = 0; i < 7; i++) t.hit(0.12 + i * 0.03, [[2500, 0.4, 0.006]], 0.45, 0.6)
+    t.hit(0.38, scale(GLASS, 0.75, 0.25), 0.3)
+  }),
   suitcase: recipe(0.8, 0.72, (t) => t.hit(0, scale(SHEET, 2.1, 0.3), 0.6, 0.9).hit(0.13, scale(SHEET, 2.25, 0.3), 0.6, 0.9).creak(0.2, 0.18, 210, 320, 0.3).air(0.4, 0.035, 175, 1, 1.5, 0.004)),
   top: recipe(1.15, 0.54, (t) => { t.reed(0, 0.75, 246.9, 0.25, 1.06).air(0, 0.18, 900, 0.8, 0.35, 0.15, 0.8); for (let i = 0; i < 5; i++) t.hit(0.68 + i * 0.05, scale(WOOD, 2 + i * 0.1, 0.6), 0.5 - i * 0.08) }),
   // Tools of the island itself
@@ -226,7 +245,8 @@ export const FOLEY_RATE = 32000
 /** Renders one sound at an even loudness, with a soft end. */
 export function renderFoley(name: FoleyName, rate = FOLEY_RATE): Float32Array {
   const { seconds, loud, play } = FOLEY[name]
-  const tape = new Tape(seconds, rate, [...name].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) | 0, 7))
+  const seed = [...name].reduce((sum, c) => Math.imul(sum, 31) + c.codePointAt(0)!, 7)
+  const tape = new Tape(seconds, rate, seed)
   play(tape)
   const { data } = tape
   const peak = data.reduce((m, v) => Math.max(m, Math.abs(v)), 0)

@@ -1,14 +1,15 @@
 /** Checks counts, references, texts and picture files. Exits with an error when a promise is broken. */
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { hasFrame } from '../src/art/assets.ts'
+import { ATLAS_URL, hasFrame, LIFE_URL, NEIGHBOURS_URL, SAILS_URL, UI_URL, VOYAGE_URL } from '../src/art/assets.ts'
+import { RECORDINGS } from '../src/audio/audio.ts'
 import { hasFoley } from '../src/audio/foley.ts'
 import { VOICES } from '../src/audio/voices.ts'
 import { DECORATIONS, onLand, WILDLIFE, WORLD } from '../src/content/island.ts'
 import { LANDMARKS } from '../src/content/landmarks.ts'
 import { OBJECTS } from '../src/content/objects.ts'
 import { FAVOURS, PEOPLE } from '../src/content/people.ts'
-import { LOOK_TEXT, picturesOf, TREATS, type Look } from '../src/content/seasons.ts'
+import { HAMMOCK, ISLES, LOOK_TEXT, MINIATURES, picturesOf, TREATS, VOYAGE_GIFTS, type Look } from '../src/content/seasons.ts'
 import { FINDS, PLACES } from '../src/puzzle/levels.ts'
 import { filesIn } from './files.ts'
 
@@ -17,7 +18,7 @@ const check = (ok: boolean, text: string): void => { if (!ok) problems.push(text
 const file = (path: string): boolean => existsSync(new URL(`../public/${path}`, import.meta.url))
 const words = (text: string): number => text.split(/\s+/).length
 
-const targets = { finds: [FINDS.length, 84], places: [PLACES.length, 10], looks: [Object.keys(LOOK_TEXT).length, 10], animals: [WILDLIFE.length, 20], islanders: [PEOPLE.length, 10], decorations: [TREATS.length, 48] }
+const targets = { finds: [FINDS.length, 84], places: [PLACES.length, 10], looks: [Object.keys(LOOK_TEXT).length, 10], animals: [WILDLIFE.length, 20], islanders: [PEOPLE.length, 10], decorations: [TREATS.length, 55] }
 for (const [name, [have, want]] of Object.entries(targets)) check(have === want, `${name}: ${have} instead of ${want}`)
 
 check(new Set(FINDS).size === FINDS.length && Object.keys(OBJECTS).length === FINDS.length, 'Find IDs must match the album exactly')
@@ -42,7 +43,11 @@ for (const { id, place, area: [left, top, right, bottom], lights, sound, words: 
   check(line.length <= 60, `${id}: too many words for a small bubble`)
 }
 check(PLACES.every((_, i) => LANDMARKS.some((l) => l.place === i)), 'A place without a building to tap')
-const decorations = DECORATIONS.flat()
+const decorations = [...DECORATIONS.flat(), ...VOYAGE_GIFTS, HAMMOCK, ...MINIATURES]
+for (const { id, at } of [...VOYAGE_GIFTS, HAMMOCK, ...MINIATURES]) check(hasFrame(id) && onLand(at), `${id}: missing decoration or invalid spot`)
+for (const { id, animal, gift } of ISLES) check(file(`art/${id}.webp`) && hasFrame(animal) && hasFrame(gift), `${id}: missing voyage art`)
+for (const name of RECORDINGS) check(file(`sound/${name}.mp3`), `${name}: missing sound`)
+for (const url of [ATLAS_URL, VOYAGE_URL, NEIGHBOURS_URL, LIFE_URL, SAILS_URL, ...Object.values(UI_URL)]) check(file(url), `${url} is missing`)
 check(decorations.length === TREATS.length, 'Decoration and shop counts differ')
 check(new Set(decorations.map((d) => d.at.join())).size === decorations.length, 'Two decorations stand in the same place')
 
@@ -59,12 +64,18 @@ for (const { find, at: [x, y], ask, thanks } of stories) {
 check(new Set(stories.map((s) => s.find)).size === stories.length, 'Two stories ask for the same find')
 
 const sources = readFileSync(new URL('../docs/learning-sources.md', import.meta.url), 'utf8')
-for (const id of [...FINDS, ...WILDLIFE.map((w) => w.id)]) check(new RegExp(`\\b${id}\\b`).test(sources), `${id}: its fact has no source`)
+for (const id of [...FINDS, ...WILDLIFE.map((w) => w.id)]) check(new RegExp(String.raw`\b${id}\b`).test(sources), `${id}: its fact has no source`)
 
-// House style: no dots or bars as separators in anything the player reads.
+// The favicon and CSS pictures are referenced directly, outside the game's asset lists.
 const folder = fileURLToPath(new URL('../src', import.meta.url))
-for (const name of filesIn(folder)) if (name.endsWith('.ts')) check(!/[\u00b7\u2022]/.test(readFileSync(`${folder}/${name}`, 'utf8')), `${name}: a dot as a separator`)
-check(!/ \| /.test(JSON.stringify([OBJECTS, WILDLIFE, DECORATIONS, PLACES, LOOK_TEXT, PEOPLE, FAVOURS, LANDMARKS])), 'A bar as a separator')
+for (const name of ['../index.html', ...filesIn(folder)]) {
+  const path = `${folder}/${name}`
+  if (name.endsWith('.ts')) check(!/[\u00b7\u2022]/.test(readFileSync(path, 'utf8')), `${name}: a dot as a separator`)
+  if (/\.(css|html)$/.test(name)) for (const [url] of readFileSync(path, 'utf8').matchAll(/art\/[\w/-]+\.webp/g)) {
+    check(file(url), `${name}: ${url} is missing`)
+  }
+}
+check(!/ \| /.test(JSON.stringify([OBJECTS, WILDLIFE, DECORATIONS, PLACES, LOOK_TEXT, PEOPLE, FAVOURS, LANDMARKS, ISLES])), 'A bar as a separator')
 
 console.log(Object.entries(targets).map(([name, [have]]) => `${name} ${have}`).join(', '))
 if (problems.length > 0) { console.error(problems.join('\n')); process.exit(1) }

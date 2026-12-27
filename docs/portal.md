@@ -10,20 +10,22 @@ Nothing has been uploaded, submitted or approved anywhere. The archives are test
 | `crazygames-basic` | CrazyGames Basic Launch | none | none |
 | `crazygames-full` | Later CrazyGames Full Launch | HTML5 SDK v3 | one optional reward |
 
-The first two contain the same game, byte for byte. They are kept apart so that they can differ later.
+Standalone and Basic share one build and identical ZIP contents. Each has its own output folder and delivery filename. Full remains a separate build.
 
 ## CrazyGames Basic Launch
 
 Requirements read from docs.crazygames.com on 2026-12-22. Check them again on the day you submit.
 
+Local measurements below are from the 27 December 2026 release check in Edge. For current values, run `npm run package` followed by `npm run verify:release` and read `reports/release.json`.
+
 | Requirement | This build |
 | --- | --- |
-| At most 250 MB and 1500 files | 6.1 MB, 203 files |
-| At most 50 MB before play, 20 MB for the mobile home page | 1.7 MB |
-| Gameplay within 20 seconds | First move possible after 2 to 3 seconds locally, 3.5 seconds on a simulated slow phone connection |
+| At most 250 MB and 1500 files | 14.30 MB unpacked, 228 files (14.09 MB ZIP) |
+| At most 50 MB before play, 20 MB for the mobile home page | 2.13 MB requested before the first move |
+| Gameplay within 20 seconds | Basic was playable after 1.05 seconds on the local test machine |
 | Relative paths | Yes, played below a nested address |
 | Ads disabled, SDK optional | No SDK, no ad buttons |
-| Works in Chrome and Edge | Full test suite passed in both |
+| Works in Chrome and Edge | 113 Edge tests and 17 targeted Chrome tests passed |
 | Readable at the listed frame sizes | 17 sizes tested, including 821x462, 907x510, 1077x606 and 1216x684 |
 | Phone 800x450 and tablet 1080x607 | Emulated only |
 | No own fullscreen button, no links to other sites | None |
@@ -40,10 +42,10 @@ npm run build:crazygames-full
 
 This is the only build with portal code. It is not packed into a ZIP on purpose, because it has been tested only with a stand-in for the SDK.
 
-- Loads `https://sdk.crazygames.com/crazygames-sdk-v3.js`. If that fails or takes more than six seconds, the game starts without it.
+- Loads `https://sdk.crazygames.com/crazygames-sdk-v3.js`. If that fails, takes more than six seconds or cannot access saved data, the player can retry or play a separate island on this device.
 - Reports when play starts and stops.
 - Follows the site's mute setting.
-- Stores progress in the portal's data module and carries over an older local save.
+- Uses the portal's data module and carries over a local save when the portal has no primary save. When both islands exist and differ, the player chooses which one to continue. Only the selected island receives the new moves.
 - Offers one rewarded ad as another way to pay for a rescue from a full shelf, when it would cost coins. It pays once, only after the ad has finished. No ad is ever started without a tap.
 
 Still to check with the real SDK: loading, an actual rewarded ad, an ad blocker, the mute switch, cloud saves on two devices, and whether the portal wants its data module declared.
